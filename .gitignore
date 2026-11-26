@@ -69,3 +69,6 @@ prototypes/model-studio/out
 
 # Misc
 .omc/
+
+# Local Monk deploy values (scripts/monk-mvl-verify.sh)
+.env.monk
