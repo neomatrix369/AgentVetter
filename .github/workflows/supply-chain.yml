@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Meterian SCA + license
         if: env.METERIAN_API_TOKEN != ''
-        uses: MeterianHQ/meterian-github-action@v1.0.18
+        uses: MeterianHQ/meterian-github-action@v1.0.19
         with:
           cli_args: --min-security=95 --min-licensing=95
       - name: Meterian skipped (no token)
