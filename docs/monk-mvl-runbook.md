@@ -82,7 +82,7 @@ SUPABASE_ANON_KEY=<anon-key> \
 scripts/monk-mvl-verify.sh
 ```
 
-Covers: HTTPS reachable · PostgREST 200 · negative CORS (attacker origin → 403) · 6 security headers.
+Covers: HTTPS reachable · PostgREST 200 · 6 security headers.
 
 ### Browser DevTools (manual, required)
 
