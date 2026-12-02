@@ -64,8 +64,65 @@ bootstrap-v1:
           exit 1
         fi
 
-        log "applying schema via Supabase Management API"
-        node <<'NODE'
+        # Free-tier Supabase projects auto-pause after inactivity.
+        # Restore and wait for ACTIVE_HEALTHY before schema apply (up to 5 min).
+        log "ensuring Supabase project is active"
+        _rc=0
+        node <<'RESTORE' 2>&1 || _rc=$?
+        const projectId = process.env.SUPABASE_PROJECT_ID;
+        const token = process.env.SUPABASE_ACCESS_TOKEN;
+        const base = `https://api.supabase.com/v1/projects/${projectId}`;
+        const hdr = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+        fetch(`${base}/restore`, { method: "POST", headers: hdr, body: "{}" })
+          .then(() => console.log("restore triggered (or project already active)"))
+          .catch((err) => { console.error(`restore failed: ${err.message}`); process.exit(1); });
+        RESTORE
+        _ready_attempts=0
+        _ready_max=20
+        while [ "${_ready_attempts}" -lt "${_ready_max}" ]; do
+          _ready_attempts=$((_ready_attempts + 1))
+          _ready_rc=0
+          _ready_out=$(node <<'STATUS_CHECK' 2>&1
+        const projectId = process.env.SUPABASE_PROJECT_ID;
+        const token = process.env.SUPABASE_ACCESS_TOKEN;
+        fetch(`https://api.supabase.com/v1/projects/${projectId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }).then(async (res) => {
+          const body = await res.json();
+          const status = body.status || "unknown";
+          if (status === "ACTIVE_HEALTHY") {
+            console.log("ACTIVE_HEALTHY");
+            process.exit(0);
+          }
+          console.error(`project status: ${status}`);
+          process.exit(1);
+        }).catch((err) => {
+          console.error(`status check error: ${err.message}`);
+          process.exit(1);
+        });
+        STATUS_CHECK
+          ) || _ready_rc=$?
+          if [ "${_ready_rc}" -eq 0 ]; then
+            log "project ACTIVE_HEALTHY"
+            break
+          fi
+          log "project not ready (attempt ${_ready_attempts}/${_ready_max}): ${_ready_out}, retrying in 15s..."
+          sleep 15
+        done
+        if [ "${_ready_attempts}" -ge "${_ready_max}" ] && [ "${_ready_rc}" -ne 0 ]; then
+          echo "error: Supabase project still not ACTIVE_HEALTHY after ${_ready_max} attempts" >&2
+          exit 1
+        fi
+
+        # New Supabase projects are read-only for ~30-60 s after creation.
+        # Retry up to 12 times (2 min total) before failing hard.
+        log "applying schema via Supabase Management API (retry up to 12x for new-project init)"
+        _schema_attempts=0
+        _schema_max=12
+        while [ "${_schema_attempts}" -lt "${_schema_max}" ]; do
+          _schema_attempts=$((_schema_attempts + 1))
+          _schema_rc=0
+          _schema_out=$(node <<'SCHEMA_NODE' 2>&1
         const fs = require("fs");
         const projectId = process.env.SUPABASE_PROJECT_ID;
         const token = process.env.SUPABASE_ACCESS_TOKEN;
@@ -91,7 +148,24 @@ bootstrap-v1:
           console.error(`Management API schema apply error: ${err.message}`);
           process.exit(1);
         });
-        NODE
+        SCHEMA_NODE
+          ) || _schema_rc=$?
+          if [ "${_schema_rc}" -eq 0 ]; then
+            log "${_schema_out}"
+            break
+          fi
+          if printf '%s' "${_schema_out}" | grep -q "read-only transaction"; then
+            log "DB still initialising (attempt ${_schema_attempts}/${_schema_max}), retrying in 10s..."
+            sleep 10
+          else
+            printf '%s\n' "${_schema_out}" >&2
+            exit 1
+          fi
+        done
+        if [ "${_schema_attempts}" -ge "${_schema_max}" ] && [ "${_schema_rc}" -ne 0 ]; then
+          echo "error: schema apply still failing after ${_schema_max} attempts (read-only)" >&2
+          exit 1
+        fi
 
         log "PostgREST readiness probe (items)"
         node <<'NODE'
