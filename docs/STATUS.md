@@ -463,7 +463,12 @@ Dedicated usage table — does **not** resurrect deferred `agentvetter.audit`.
 as a Monk Kit (Tier 1 MVL = Supabase + Modal; Tier 2/3 scanners per ADR-0001).
 **DECIDED** as plan-only (**O0** governance + slices 58–61) on branch
 `docs/monk-kit-wave-o`; ADR-0001 remains **Proposed** until O0 Accept HITL.
-**Not IMPLEMENTED** — no Kit on `main`; workstation Live path unchanged. Spec:
+**Slice 59 (MVL-Complete Monk Deploy Proof) IN PROGRESS** on branch
+`slice/59-mvl-monk-deploy-proof` — bootstrap crashloop fixed (restore+ACTIVE_HEALTHY polling,
+`/database/migrations` endpoint); blocked on operator updating `supabase-api-token` Tier 1
+secret with full-scope PAT (`database_migrations_write` required); runbook drafted
+(`docs/monk-mvl-runbook.md`); gate evidence and ADR-0001 Accept HITL pending.
+**Not IMPLEMENTED on `main`** — no Kit on `main`; workstation Live path unchanged. Spec:
 [ADR-0001](./adr/0001-monk-deployment-and-packaging.md),
 [phase-O0](./plan/slices/15-O-monk-kit-live-packaging/phase-O0-governance.md),
 [TRAIL Wave 15-O](./plan/TRAIL.md).

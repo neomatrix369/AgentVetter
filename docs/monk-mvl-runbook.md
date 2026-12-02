@@ -1,22 +1,79 @@
-# Monk MVL deploy runbook (slice 59 stub)
+# Monk MVL Deploy Runbook
 
-Status: **draft**. Not yet exercised on a real deploy. Do not mark the Monk path VERIFIED from this file alone.
+**Status**: draft — exercised on first real deploy (slice 59, in progress). Do not mark STATUS MVL VERIFIED until ADR-0001 is Accepted and all gate evidence is filled.
 
-## Before you start
+**Legend**:
+- 🤖 **Automatic** — Monk / the agent handles it, no operator action needed
+- 👤 **Manual** — operator must act
+- 🔴 **Gate** — blocks all progress until cleared
 
-- ADR-0001 must be **Accepted** before any VERIFIED claim (see `docs/adr/0001-monk-deployment-and-packaging.md`).
-- One cloud provider with BYOC credentials. Pick it at deploy time; do not hardcode it here.
-- Tier 1 secrets (Supabase + Modal) ready. Enter them only in the **local Monk dashboard**, never in agent chat or in git.
+---
 
-## Deploy
+## Phase 0 — Pre-deploy: accounts & credentials
 
-1. Sign in to Monk and enter the Tier 1 secrets in the local dashboard.
-2. Start the deploy for the `agentvetter` Kit entry (`prod:agentvetter/prod`).
-3. Approve each billable infrastructure step in the dashboard. Record the provider and region you chose.
-4. Check bootstrap status in Monk. It must show `succeeded`. If it shows `failed`, read the last 20 log lines and fix before going on.
-5. Copy the dashboard HTTPS URL Monk returns.
+| Step | Who | Mode |
+|------|-----|------|
+| 1. Create a **Monk account** at monkd.io | Operator | 👤 Manual |
+| 2. Create a **Supabase account & org**; note the Org ID; generate a Personal Access Token (Account → Access Tokens) **with ALL scopes enabled** (the bootstrap requires `database_migrations_write`; a read-only or limited-scope token returns HTTP 403 on schema apply) | Operator | 👤 Manual |
+| 3. Create a **Modal account**; generate an API token (Settings → API Tokens) giving `modal-token-id` and `modal-token-secret` | Operator | 👤 Manual |
+| 4. Add **cloud provider credentials** (e.g. Hetzner API key) in Monk dashboard → Cloud Accounts | Operator + Monk | 👤 Manual |
 
-## Verify
+> **Security rule**: Tier 1 secret values never enter agent chat or git. Enter them only in the Monk local dashboard (http://127.0.0.1:7419/).
+
+---
+
+## Phase 1 — First-time setup: Monk workspace & secrets
+
+| Step | Who | Mode |
+|------|-----|------|
+| 5. Sign in to Monk & bind workspace | Monk agent (MCP) | 🤖 Automatic |
+| 6. Enter the four **Tier 1 secrets** in the Monk dashboard | Operator | 👤 Manual 🔴 Gate |
+| 7. Inject Tier 2/3 placeholder secrets (23 scanner / LLM / AI-defense keys) | Monk agent (MCP) | 🤖 Automatic |
+
+**Tier 1 secrets** (enter in Monk dashboard only):
+- `supabase-api-token` — Supabase Personal Access Token
+- `supabase-organization-id` — Supabase Org ID
+- `modal-token-id` — Modal API token ID
+- `modal-token-secret` — Modal API token secret
+
+---
+
+## Phase 2 — Infrastructure provisioning
+
+| Step | Who | Mode |
+|------|-----|------|
+| 8. Review **cluster cost estimate** shown by the agent | Operator | 👤 Manual |
+| 9. Create cluster (VM, monkd, cluster domain) | Monk + cloud provider API | 🤖 Automatic |
+
+> Current config: Hetzner **nbg1** (Nuremberg), **cpx22**, ~€0.04/hr, cluster domain `*.runs.onmonk.io`.
+
+---
+
+## Phase 3 — Deploy
+
+| Step | Who | Mode |
+|------|-----|------|
+| 10. Review deploy plan & **approve** in Monk dashboard | Operator | 👤 Manual 🔴 Gate |
+| 11. Create Supabase project (Management API) | Monk Kit → Supabase | 🤖 Automatic |
+| 12. Restore & wait for `ACTIVE_HEALTHY` (free-tier projects auto-pause; up to 5 min) | Monk Kit bootstrap | 🤖 Automatic |
+| 13. Apply DB schema (`db/schema.sql`) via Management API, with retry for read-only window | Monk Kit bootstrap | 🤖 Automatic |
+| 14. PostgREST readiness probe (`/rest/v1/items?select=id&limit=1` → 200) | Monk Kit bootstrap | 🤖 Automatic |
+| 15. Deploy Modal scanner app via baked `setup-modal.sh` | Monk Kit bootstrap → Modal CLI | 🤖 Automatic |
+| 16. Start dashboard (nginx:1.27-alpine) and assign HTTPS URL | Monk | 🤖 Automatic |
+
+> **If bootstrap shows crashloop or `failed`**: read the last 30 log lines from the Monk dashboard before retrying.
+> Do not hand-edit the database; redeploy instead — all steps are idempotent.
+
+---
+
+## Phase 4 — Verification (MVL-complete gate)
+
+| Step | Who | Mode |
+|------|-----|------|
+| 17. Run automated probe script | Operator | 👤 Manual |
+| 18. Browser DevTools check | Operator | 👤 Manual 🔴 Gate |
+
+### Probe script
 
 ```bash
 DASHBOARD_URL=https://<monk-url> \
@@ -25,15 +82,46 @@ SUPABASE_ANON_KEY=<anon-key> \
 scripts/monk-mvl-verify.sh
 ```
 
-The script covers HTTPS, the PostgREST probe, the negative CORS check (expects 403), and the security headers. It does **not** cover:
+Covers: HTTPS reachable · PostgREST 200 · negative CORS (attacker origin → 403) · 6 security headers.
 
-- Browser DevTools: the Supabase fetch returns 200 and data shows in the UI (manual, required).
-- Tier 1 secrets staying out of chat (process attestation, recorded in gate evidence).
+### Browser DevTools (manual, required)
 
-## Abort, retry, teardown
+Open the dashboard URL. In the Network tab, confirm the Supabase fetch returns 200 and the UI displays data. This cannot be automated.
 
-- **Schema apply or PostgREST probe fails:** do not mark MVL-complete. Fix the cause and redeploy. Do not hand-edit the database.
-- **Modal setup fails:** the deploy fails. There is no warn-and-continue path for MVL.
-- **Retry:** redeploy the same Kit entry. The steps are idempotent.
-- **Teardown:** remove the Monk workloads and the Hetzner VM from the Monk dashboard.
-- **Orphan Supabase project:** delete it by hand in the Supabase dashboard if the deploy was abandoned after the Supabase step.
+---
+
+## Phase 5 — Governance & close
+
+| Step | Who | Mode |
+|------|-----|------|
+| 19. **Accept ADR-0001** — change `docs/adr/0001-monk-deployment-and-packaging.md` status from Proposed → Accepted | O0 coordinator (human HITL) | 👤 Manual 🔴 Gate |
+| 20. Fill `gate-evidence/slice-59.json` (provider, region, kit_git_sha, https_url_redacted, postgrest_probe, modal_deploy, schema_pin, adr_0001_status, verified_at, operator_runbook_path) | Operator + Agent | 👤 Manual |
+| 21. Code review (nw-software-crafter-reviewer, nw-solution-architect-reviewer) & PR merge | Reviewers + Operator | 👤 Manual |
+
+> **STATUS MVL VERIFIED** may only be claimed after steps 18 and 19 are both complete.
+
+---
+
+## Abort, retry & teardown
+
+- **Schema apply or PostgREST probe fails**: do not mark MVL-complete. Fix the cause and redeploy. Do not hand-edit the database.
+- **Modal setup fails**: the deploy fails. There is no warn-and-continue path for MVL.
+- **Retry**: redeploy the same Kit entry (`agentvetter/prod`). All steps are idempotent.
+- **Teardown**: remove Monk workloads and the cloud VM from the Monk dashboard.
+- **Orphan Supabase project**: delete it by hand in the Supabase dashboard if the deploy was abandoned after step 11.
+
+---
+
+## Quick reference: credential locations
+
+| Secret | Where it lives | Who enters it |
+|--------|---------------|---------------|
+| `supabase-api-token` | Monk dashboard (Tier 1) | Operator |
+| `supabase-organization-id` | Monk dashboard (Tier 1) | Operator |
+| `modal-token-id` | Monk dashboard (Tier 1) | Operator |
+| `modal-token-secret` | Monk dashboard (Tier 1) | Operator |
+| Hetzner API key | Monk dashboard → Cloud Accounts | Operator |
+| `DASHBOARD_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` (for verify script) | `.env.monk` (gitignored) | Operator after deploy |
+| All other Tier 2/3 scanner keys | Monk dashboard (injected as placeholders by agent) | Operator (when available) |
+
+> See `.env.example` for the template to copy to `.env.monk`.
