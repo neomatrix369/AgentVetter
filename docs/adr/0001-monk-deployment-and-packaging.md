@@ -1,7 +1,7 @@
 # ADR-0001: Monk kit for Live deployment and packaging
 
-- **Status:** Proposed
-- **Date:** 2026-08-11 (updated 2026-09-08)
+- **Status:** Accepted
+- **Date:** 2026-08-11 (updated 2026-12-02)
 - **Deciders:** AgentVetter maintainers
 - **Tags:** deployment, packaging, monk, supabase, modal
 

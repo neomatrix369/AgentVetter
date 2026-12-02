@@ -37,6 +37,9 @@ SECRET alibaba-openai-base-url
 SECRET model-studio-model
 SECRET ossprey-api-key
 
+# Auto-derived cluster URL (not operator-sensitive; injected at deploy time).
+SECRET monk-dashboard-url
+
 # Bootstrap image: Node + python/modal CLI + baked scripts/sandbox (no blob mounts).
 IMAGE agentvetter-bootstrap:v1.0.0 agentvetter/bootstrap,agentvetter/bootstrap-v1 . bootstrap/Dockerfile
 
