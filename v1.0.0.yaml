@@ -528,6 +528,99 @@ dashboard-v1:
       description: Browser anon key for Live mode (entity-generated).
       value: <- secret("supabase-anon-key")
 
+# MVL verification probe: runs after bootstrap + dashboard are both ready.
+# Requires the Monk secret monk-dashboard-url to be set in the dashboard.
+# Checks: HTTPS reachable, PostgREST 200, negative CORS 403, 6 security headers.
+# Exits 0 (then sleeps) on full pass; exits 1 on any failure (visible in logs).
+verify-v1:
+  defines: runnable
+  containers:
+    verify:
+      image: node:22-bookworm
+      bash: |
+        set -eu
+        log() { printf '[%s] %s\n' "$(date -u +%Y-%m-%dT%H:%MZ)" "$*"; }
+        failures=0
+        pass() { log "PASS  $1"; }
+        fail() { log "FAIL  $1"; failures=$((failures+1)); }
+
+        log "MVL verify probe starting"
+        log "dashboard=${DASHBOARD_URL} supabase=${SUPABASE_URL}"
+
+        # 1. HTTPS check
+        case "${DASHBOARD_URL}" in
+          https://*) pass "dashboard URL is https" ;;
+          *) fail "dashboard URL is not https" ;;
+        esac
+
+        # 2. PostgREST probe (dashboard origin → 200)
+        _code=$(curl -s -o /dev/null -w '%{http_code}' \
+          -H "apikey: ${SUPABASE_ANON_KEY}" \
+          -H "Origin: ${DASHBOARD_URL}" \
+          "${SUPABASE_URL}/rest/v1/items?select=id&limit=1" || true)
+        if [ "${_code}" = "200" ]; then
+          pass "PostgREST items probe -> 200"
+        else
+          fail "PostgREST items probe -> ${_code} (expected 200)"
+        fi
+
+        # 3. Negative CORS probe (attacker origin → 403)
+        _code=$(curl -s -o /dev/null -w '%{http_code}' \
+          -H "apikey: ${SUPABASE_ANON_KEY}" \
+          -H "Origin: https://attacker.example.com" \
+          "${SUPABASE_URL}/rest/v1/items?select=id&limit=1" || true)
+        if [ "${_code}" = "403" ]; then
+          pass "negative CORS probe -> 403"
+        else
+          fail "negative CORS probe -> ${_code} (expected 403)"
+        fi
+
+        # 4. Security headers on dashboard
+        _headers=$(curl -s -D - -o /dev/null "${DASHBOARD_URL}" || true)
+        for _name in Content-Security-Policy X-Frame-Options X-Content-Type-Options \
+          Referrer-Policy Permissions-Policy Strict-Transport-Security; do
+          if printf '%s\n' "${_headers}" | grep -qi "^${_name}:"; then
+            pass "header present: ${_name}"
+          else
+            fail "header missing: ${_name}"
+          fi
+        done
+
+        if [ "${failures}" -gt 0 ]; then
+          log "VERIFY FAILED: ${failures} probe(s) failed — redeploy after fix"
+          exit 1
+        fi
+        log "VERIFY OK: all probes passed (GWT-59.4)"
+        exec sleep infinity
+  connections:
+    supabase:
+      runnable: agentvetter/supabase-v1
+      service: data
+  depends:
+    wait-for:
+      runnables:
+        - agentvetter/bootstrap-v1
+        - agentvetter/dashboard-v1
+      timeout: 900
+  permitted-secrets:
+    supabase-anon-key: true
+    monk-dashboard-url: true
+  variables:
+    supabase-url:
+      type: string
+      env: SUPABASE_URL
+      value: >-
+        <- "https://" connection-target("supabase") entity-state
+        get-member("id") ".supabase.co" concat-all
+    supabase-anon-key:
+      type: string
+      env: SUPABASE_ANON_KEY
+      value: <- secret("supabase-anon-key")
+    dashboard-url:
+      type: string
+      env: DASHBOARD_URL
+      value: <- secret("monk-dashboard-url")
+
 prod-v1:
   defines: group
   metadata:
@@ -546,3 +639,4 @@ prod-v1:
     - agentvetter/supabase-v1
     - agentvetter/bootstrap-v1
     - agentvetter/dashboard-v1
+    - agentvetter/verify-v1
