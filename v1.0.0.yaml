@@ -134,7 +134,7 @@ bootstrap-v1:
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ statements: [query] }),
+          body: JSON.stringify({ query: query }),
         }).then(async (res) => {
           const body = await res.text();
           if (!res.ok) {
