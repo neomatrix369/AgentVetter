@@ -114,9 +114,9 @@ bootstrap-v1:
           exit 1
         fi
 
-        # New Supabase projects are read-only for ~30-60 s after creation.
-        # Retry up to 12 times (2 min total) before failing hard.
-        log "applying schema via Supabase Management API (retry up to 12x for new-project init)"
+        # The /database/query endpoint is read-only; use /database/migrations for DDL.
+        # Retry up to 12 times in case of transient 5xx during project initialisation.
+        log "applying schema via Supabase Management API migrations endpoint (retry up to 12x)"
         _schema_attempts=0
         _schema_max=12
         while [ "${_schema_attempts}" -lt "${_schema_max}" ]; do
@@ -127,14 +127,14 @@ bootstrap-v1:
         const projectId = process.env.SUPABASE_PROJECT_ID;
         const token = process.env.SUPABASE_ACCESS_TOKEN;
         const query = fs.readFileSync(process.env.SCHEMA_FILE || "/app/db/schema.sql", "utf8");
-        const url = `https://api.supabase.com/v1/projects/${projectId}/database/query`;
+        const url = `https://api.supabase.com/v1/projects/${projectId}/database/migrations`;
         fetch(url, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ query }),
+          body: JSON.stringify({ statements: [query] }),
         }).then(async (res) => {
           const body = await res.text();
           if (!res.ok) {
@@ -154,8 +154,8 @@ bootstrap-v1:
             log "${_schema_out}"
             break
           fi
-          if printf '%s' "${_schema_out}" | grep -q "read-only transaction"; then
-            log "DB still initialising (attempt ${_schema_attempts}/${_schema_max}), retrying in 10s..."
+          if printf '%s' "${_schema_out}" | grep -qE "read-only|503|502|initialising"; then
+            log "DB migration transient error (attempt ${_schema_attempts}/${_schema_max}), retrying in 10s..."
             sleep 10
           else
             printf '%s\n' "${_schema_out}" >&2
@@ -163,7 +163,7 @@ bootstrap-v1:
           fi
         done
         if [ "${_schema_attempts}" -ge "${_schema_max}" ] && [ "${_schema_rc}" -ne 0 ]; then
-          echo "error: schema apply still failing after ${_schema_max} attempts (read-only)" >&2
+          echo "error: schema migration still failing after ${_schema_max} attempts" >&2
           exit 1
         fi
 
