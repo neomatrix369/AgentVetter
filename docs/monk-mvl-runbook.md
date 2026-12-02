@@ -14,7 +14,7 @@
 | Step | Who | Mode |
 |------|-----|------|
 | 1. Create a **Monk account** at monkd.io | Operator | 👤 Manual |
-| 2. Create a **Supabase account & org**; note the Org ID; generate a Personal Access Token (Account → Access Tokens) **with ALL scopes enabled** (the bootstrap requires `database_migrations_write`; a read-only or limited-scope token returns HTTP 403 on schema apply) | Operator | 👤 Manual |
+| 2. Create a **Supabase account & org**; note the Org ID; generate a Personal Access Token (Account → Access Tokens) with at minimum **database read + write** and **migrations read + write** scopes (the bootstrap applies DDL via the Management API; a read-only or migrations-scoped token returns HTTP 403). When in doubt, enable all scopes. | Operator | 👤 Manual |
 | 3. Create a **Modal account**; generate an API token (Settings → API Tokens) giving `modal-token-id` and `modal-token-secret` | Operator | 👤 Manual |
 | 4. Add **cloud provider credentials** (e.g. Hetzner API key) in Monk dashboard → Cloud Accounts | Operator + Monk | 👤 Manual |
 
@@ -116,7 +116,7 @@ Open the dashboard URL. In the Network tab, confirm the Supabase fetch returns 2
 
 | Secret | Where it lives | Who enters it |
 |--------|---------------|---------------|
-| `supabase-api-token` | Monk dashboard (Tier 1) | Operator |
+| `supabase-api-token` | Monk dashboard (Tier 1) | Operator — PAT must have **database R+W** and **migrations R+W** scopes |
 | `supabase-organization-id` | Monk dashboard (Tier 1) | Operator |
 | `modal-token-id` | Monk dashboard (Tier 1) | Operator |
 | `modal-token-secret` | Monk dashboard (Tier 1) | Operator |
