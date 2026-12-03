@@ -389,11 +389,13 @@ def test_given_token_attached_to_text_when_redacted_then_token_is_masked(
         "cf-legacy-unprefixed",
         "netlify-unlabelled",
         "kelvin-lookalike-key-ascii-only",
-        "long-s-lookalike-password-ascii-only",
+        "long-s-lookalike-password-ascii-only-parked-2026-11-24",
     ],
 )
 def test_given_shape_outside_the_rules_when_redacted_then_text_is_unchanged(text: str) -> None:
     """Scenario: hashes, release identifiers, short or legacy Cloudflare strings and unlabelled Netlify tokens are left unchanged.
+
+    Known limit, not a fix: matching is ASCII-only, so a password label spelt with a lookalike letter (long s, Kelvin sign) is NOT masked. Parked by the operator (DECISIONS 2026-11-24, ASCII-only matching).
 
     Slice: 79 security hardening (GWT-62.3 negatives, amended).
     @contract-shape:pure-function
