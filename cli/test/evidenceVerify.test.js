@@ -630,7 +630,7 @@ test('given Unicode boundary and spacing cases when maskSecrets then results fol
 
 test('given an adversarial JWT-like run when maskSecrets then it finishes quickly', () => {
   /**
-   * Scenario: a long run of JWT-like fragments is scanned within a bounded time (per-start cost is capped, so total cost is linear).
+   * Scenario: a long run of JWT-like fragments is scanned within a bounded time (each failed start skips its character run, so total cost is linear).
    * Slice: 79 security hardening (review follow-up, JWT rule).
    * @contract-shape:pure-function
    * Outcome anchor: Stored evidence never carries raw secret-looking values
@@ -655,7 +655,7 @@ test('given a JWT with an oversized segment when maskSecrets then the whole toke
    * @contract-shape:pure-function
    * Outcome anchor: Stored evidence never carries raw secret-looking values
    *
-   * Given JWTs whose header and signature exceed the old 2048-character cap,
+   * Given JWTs whose header and signature exceed 2048 characters,
    * When maskSecrets runs,
    * Then each token is replaced entirely with the placeholder.
    */
@@ -664,4 +664,20 @@ test('given a JWT with an oversized segment when maskSecrets then the whole toke
   const signature = 'tag eyJaaaaa.abcde.' + 'b'.repeat(2049) + ' end';
   assert.equal(maskSecrets(header).text, 'tag [REDACTED] end');
   assert.equal(maskSecrets(signature).text, 'tag [REDACTED] end');
+});
+
+test('given a JWT with a one-character segment when maskSecrets then it is masked (fail closed)', () => {
+  /**
+   * Scenario: a signed JWT with a tiny payload is masked; the bare prefix with no segment content is not.
+   * Slice: 79 fail-closed decision, segment minimum lowered to 1 (operator 2026-12-03).
+   * @contract-shape:pure-function
+   * Outcome anchor: Stored evidence never carries raw secret-looking values
+   *
+   * Given a signed token with a payload of e30,
+   * When maskSecrets runs,
+   * Then the token is replaced, and the prefix with no segment content is left alone.
+   */
+  // -- Given / When / Then --
+  assert.equal(maskSecrets('x eyJhbGciOiJIUzI1NiJ9.e30.c2ln y').text, 'x [REDACTED] y');
+  assert.equal(maskSecrets('eyJ.x.y').text, 'eyJ.x.y');
 });

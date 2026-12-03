@@ -191,6 +191,7 @@ const PARITY_CORPUS = [
   'eyJ' + 'a'.repeat(20) + '.abcdefgh.ijklmnop',
   'eyJ' + 'a'.repeat(3000) + '.abcde.fghij',
   'eyJaaaaa.abcde.' + 'b'.repeat(2049),
+  'eyJhbGciOiJIUzI1NiJ9.e30.c2ln',
   'postgresql://u:p@h/x',
   'FlyV1 fm2_' + 'a'.repeat(20),
   'cfut_' + 'a1B2c3D4e5F6g7H8i9J0' + 'a1B2c3D4e5F6g7H8i9J0',

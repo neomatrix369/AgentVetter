@@ -541,3 +541,71 @@ test('slice 79: a token in the item label is masked in every outbound judge prom
     assert.ok(outbound.some((text) => text.includes('[REDACTED_TOKEN]')), 'masked placeholder must appear in outbound prompts');
   });
 });
+
+test('slice 79: file_path and location reach the judge unmasked (GWT-62.6)', async () => {
+  /**
+   * Scenario: a path that looks like a token is still sent verbatim, because paths are not scanned text.
+   * Slice: 79 — GWT-62.6 (file_path and location are left unmasked).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Outbound model payloads never carry raw secret-looking values
+   *
+   * Given a candidate whose file path contains a token-shaped string,
+   * When the panel runs,
+   * Then the outbound prompts carry that path exactly as recorded.
+   */
+  await withSieEnv(async () => {
+    // -- Given --
+    const path = 'ghp_' + 'd'.repeat(36) + '.md';
+    const candidate = { ...CANDIDATE, finding: { ...CANDIDATE.finding, file_path: path } };
+    const outbound = [];
+    const callChatApiFn = async (_base, _key, _model, _systemPrompt, userContent) => {
+      outbound.push(userContent);
+      return answered('true_positive', 0.9, 'clean reason');
+    };
+
+    // -- When --
+    await runPanelForCandidate(candidate, {
+      listModelsFn: async () => ([{ id: 'gen-4b', kind: 'generate' }]),
+      callChatApiFn,
+    });
+
+    // -- Then --
+    assert.ok(outbound.some((text) => text.includes(path)), 'file_path must be sent verbatim');
+  });
+});
+
+test('slice 79: masking the item label changes only the item field in outbound prompts', async () => {
+  /**
+   * Scenario: the only difference between a tokened label and a clean label is the masked item field.
+   * Slice: 79 — GWT-62.6 (complement check for the item-label masking).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Outbound model payloads never carry raw secret-looking values
+   *
+   * Given two runs that differ only in the item label (one tokened, one clean),
+   * When both panels run,
+   * Then each outbound prompt matches the clean run except for the masked label.
+   */
+  await withSieEnv(async () => {
+    // -- Given / When --
+    const runWithLabel = async (label) => {
+      const outbound = [];
+      const callChatApiFn = async (_base, _key, _model, _systemPrompt, userContent) => {
+        outbound.push(userContent);
+        return answered('true_positive', 0.9, 'clean reason');
+      };
+      await runPanelForCandidate({ ...CANDIDATE, item_label: label }, {
+        listModelsFn: async () => ([{ id: 'gen-4b', kind: 'generate' }]),
+        callChatApiFn,
+      });
+      return outbound;
+    };
+    const tokened = await runWithLabel('repo-' + 'e'.repeat(36).replace(/^/, 'ghp_'));
+    const clean = await runWithLabel('repo-plain');
+
+    // -- Then --
+    assert.equal(tokened.length, clean.length, 'same number of outbound calls');
+    tokened.forEach((text, i) => {
+      assert.equal(text, clean[i].replace('repo-plain', 'repo-[REDACTED_TOKEN]'));
+    });
+  });
+});

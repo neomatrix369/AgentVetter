@@ -446,7 +446,7 @@ def test_given_jwt_in_evidence_row_when_redact_row_then_snippet_is_masked() -> N
 
 
 def test_given_adversarial_jwt_like_run_when_redacted_then_it_finishes_quickly() -> None:
-    """Scenario: a long run of JWT-like fragments is scanned within a bounded time (per-start cost is capped, so total cost is linear).
+    """Scenario: a long run of JWT-like fragments is scanned within a bounded time (each failed start skips its character run, so total cost is linear).
 
     Slice: 79 security hardening (review follow-up, JWT rule).
     @contract-shape:pure-function
@@ -472,7 +472,7 @@ def test_given_adversarial_jwt_like_run_when_redacted_then_it_finishes_quickly()
 # Boundary and contract cases (slice 79 AT-completeness follow-up)
 # ---------------------------------------------------------------------------
 
-JWT_CONTENT_CAP = 2048  # characters allowed after "eyJ" in one JWT segment (redact.py)
+JWT_CONTENT_CAP = 2048  # test-input size only; the scanner has no cap
 CF_USER_TOKEN_MIN = 40  # documented Cloudflare body length (GWT-62.3)
 
 
@@ -504,10 +504,10 @@ def test_given_cloudflare_token_at_minimum_length_when_redacted_then_masked() ->
     assert out == "token [REDACTED] end"
 
 
-def test_given_jwt_segment_at_content_cap_when_redacted_then_masked() -> None:
-    """Scenario: a JWT whose segment content is exactly at the 2048-character cap is masked.
+def test_given_jwt_segment_at_test_input_size_when_redacted_then_masked() -> None:
+    """Scenario: a JWT with a 2048-character segment is masked.
 
-    Slice: 79 boundary coverage (JWT segment cap, upper edge of the masked range).
+    Slice: 79 boundary coverage (oversized-input boundary; the scanner has no cap).
     @contract-shape:pure-function
     Outcome anchor: Stored evidence never carries raw secret-looking values
     """
@@ -529,7 +529,7 @@ def test_given_jwt_segment_at_content_cap_when_redacted_then_masked() -> None:
     ],
     ids=["header-over-cap", "signature-over-cap"],
 )
-def test_given_jwt_segment_over_content_cap_when_redacted_then_masked_in_full(token: str) -> None:
+def test_given_jwt_segment_over_test_input_size_when_redacted_then_masked_in_full(token: str) -> None:
     """Scenario: a JWT with an oversized segment is masked in full, never partly.
 
     Slice: 79 fail-closed decision (operator 2026-12-03). This replaces the 2026-11-24
@@ -590,3 +590,30 @@ def test_given_non_string_when_redacted_then_type_error_is_raised() -> None:
     ### Given / When / Then
     with pytest.raises(TypeError, match="expects str"):
         redact.redact_secrets(None)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["eyJhbGciOiJIUzI1NiJ9.e30.c2ln", "x eyJhbGciOiJub25lIn0.e30. y"],
+    ids=["short-payload-signed", "unsigned-empty-signature"],
+)
+def test_given_jwt_with_one_char_segment_when_redacted_then_masked(text: str) -> None:
+    """Scenario: a JWT with a one-character payload or empty-claims segment is still masked.
+
+    Slice: 79 fail-closed decision, segment minimum lowered to 1 (operator 2026-12-03).
+    @contract-shape:pure-function
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+    """
+    ### Given / When / Then
+    assert "eyJ" not in redact.redact_secrets(text)
+
+
+def test_given_eyj_prose_without_jwt_shape_when_redacted_then_unchanged() -> None:
+    """Scenario: the bare prefix 'eyJ' followed by dots, with no segment content, is not masked.
+
+    Slice: 79 fail-closed decision (negative control for the 1-character minimum).
+    @contract-shape:pure-function
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+    """
+    ### Given / When / Then
+    assert redact.redact_secrets("eyJ.x.y") == "eyJ.x.y"
