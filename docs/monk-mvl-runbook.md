@@ -109,7 +109,24 @@ Open the dashboard URL. In the Network tab, confirm the Supabase fetch returns 2
 - **Schema apply or PostgREST probe fails**: do not mark MVL-complete. Fix the cause and redeploy. Do not hand-edit the database.
 - **Modal setup fails**: the deploy fails. There is no warn-and-continue path for MVL.
 - **Retry**: redeploy the same Kit entry (`agentvetter/prod`). All steps are idempotent.
-- **Teardown**: remove Monk workloads and the cloud VM from the Monk dashboard.
+- **Teardown**: two steps — purge workloads first, then delete the cluster VM:
+
+  ```bash
+  # Step 1 — stop and remove all workloads (requires dashboard approval)
+  monk delete agentvetter/prod-v1
+
+  # Step 2 — delete the cluster VM (requires dashboard approval)
+  monk cluster rm agentvetter-mvl
+  ```
+
+  Via Monk MCP agent (Claude Code / AI hosts):
+  ```
+  monk_workload_purge  workload=templates/local/agentvetter/prod-v1
+  monk_cluster_delete  clusterId=agentvetter-mvl  unlink=true
+  ```
+
+  Both steps require operator approval in the Monk local dashboard (`http://127.0.0.1:7419/`).
+
 - **Orphan Supabase project**: delete it by hand in the Supabase dashboard if the deploy was abandoned after step 11.
 
 ---
