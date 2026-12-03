@@ -122,7 +122,7 @@
   ],
   "test_budget": "Operator waiver 2026-12-03 (DECISIONS): the 8-12 budget is exceeded by design; boundary tests (empty input, Cloudflare 40-char bound, JWT 2048/2049 cap, idempotency, multi-secret, TypeError contract) and journey tests for GWT-62.1 and 62.2 through _safe_insert were added.",
   "test_diff_record": {
-    "base": "c604b0c (main) plus uncommitted slice-79 test changes on docs/slice-79-close",
+    "base": "c604b0c (main); changes committed on fix/slice-79-gate-closure in 3cbaa18 and af1fa7a",
     "numstat": "sandbox/tests/test_redact.py +147 -2; sandbox/tests/test_scan_app.py +55 -0; cli/test/router.test.js +53 -0; cli/test/judgePanel.test.js +6 -0; cli/test/evidenceVerify.test.js +3 -2; prototypes/dc-dashboard/test/agentvetter-report-export.test.js +51 -0",
     "removed_lines": "Only docstring wording replaced (glued-clause scenario text). No assertion removed or weakened.",
     "red_checks": "Router outbound masking test fails with masking removed and passes with it (2026-12-03)."
