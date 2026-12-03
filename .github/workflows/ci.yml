@@ -220,3 +220,21 @@ jobs:
       - uses: trufflesecurity/trufflehog@v3.97.4
         with:
           extra_args: --only-verified --exclude-paths=.trufflehog-exclude
+
+  prototype-dashboard-tests:
+    name: Prototype dashboard tests (PR gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+          cache-dependency-path: prototypes/dc-dashboard/package-lock.json
+      - run: npm ci
+        working-directory: prototypes/dc-dashboard
+      - run: npm run lint
+        working-directory: prototypes/dc-dashboard
+      - run: npm test
+        working-directory: prototypes/dc-dashboard
