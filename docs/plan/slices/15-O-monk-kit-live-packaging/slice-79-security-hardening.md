@@ -114,3 +114,8 @@
 |--------|-------|
 | Estimated Pomos | 1 (~25 min) |
 | Next-session notes | Run existing redact tests first to establish baseline before adding patterns |
+
+## Amendment 2026-12-03 (review round, operator decisions)
+- **JWT scanning** fails closed: no length cap; header and payload need one character, the signature may be empty. Scope is compact JWS starting `eyJ`; JWE and non-`eyJ` headers are accepted residual risk (DECISIONS 2026-12-03).
+- **Identifiers**: http(s) item identifiers lose userinfo and query/fragment before storage; `org/repo/path` identifiers are unchanged (DECISIONS 2026-12-03).
+- **GWT-62.5** is waived for live credentials (DECISIONS 2026-12-03).
