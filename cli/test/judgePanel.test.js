@@ -605,8 +605,8 @@ test('slice 79: masking the item label changes only the item field in outbound p
     // -- Then --
     assert.ok(tokened.length > 0, 'the panel must make outbound calls, or the check is vacuous');
     assert.equal(tokened.length, clean.length, 'same number of outbound calls');
-    tokened.forEach((text, i) => {
-      assert.equal(text, clean[i].replace('repo-plain', 'repo-[REDACTED_TOKEN]'));
-    });
+    // Order-independent: judge calls run concurrently, so compare the sorted multisets.
+    const expected = clean.map((text) => text.replace('repo-plain', 'repo-[REDACTED_TOKEN]')).sort();
+    assert.deepEqual(tokened.slice().sort(), expected);
   });
 });

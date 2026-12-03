@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { ensureSchema } from './ensureSchema.js';
 import { getSupabase } from './supabaseClient.js';
 import { hashLocalPath } from './hash.js';
@@ -68,12 +69,24 @@ async function findLatestByIdentifier(supabase, identifier) {
 }
 
 // URL identifiers can carry userinfo or query-string secrets, and the items table is anon-readable.
-// Strip userinfo and the query/fragment, fail closed even when the URL is malformed. Non-URL identifiers
-// (org/repo/path) are unchanged, so existing dedupe keys still match.
+// Trusted rule: userinfo exists only when its "@" comes before the first "/", "?" or "#". Then the
+// userinfo is cut at that "@" and the query/fragment is dropped. Any "@" after those delimiters is
+// ambiguous (userinfo or path?), so the identifier is stored as a stable hash of the raw value: no
+// secret text is stored, and distinct targets still get distinct keys. Non-URL identifiers
+// (org/repo/path) are unchanged.
 export function storableIdentifier(raw) {
   const value = String(raw ?? '');
-  if (!/^https?:\/\//i.test(value)) return value;
-  return value.replace(/^(https?:\/\/)[^?#]*@/i, '$1').replace(/[?#][\s\S]*$/, '');
+  const trimmed = value.trim();
+  const match = trimmed.match(/^(https?:\/\/)([\s\S]*)$/i);
+  if (!match) return value;
+  const [, scheme, rest] = match;
+  const firstDelimiter = rest.search(/[/?#]/);
+  const at = rest.lastIndexOf('@');
+  if (at !== -1 && (firstDelimiter === -1 || at > firstDelimiter)) {
+    return 'url-redacted:' + createHash('sha256').update(trimmed).digest('hex').slice(0, 32);
+  }
+  const withoutUserinfo = at === -1 ? rest : rest.slice(at + 1);
+  return scheme + withoutUserinfo.replace(/[?#][\s\S]*$/, '');
 }
 
 async function upsertItem(supabase, target) {
