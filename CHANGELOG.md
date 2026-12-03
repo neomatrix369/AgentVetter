@@ -29,11 +29,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `v1.0.0.yaml` and a `bootstrap/` image that provisions managed Supabase,
   applies the schema baked in at image build time, deploys Modal from injected
   secrets and serves the dashboard via ingress. Tier 1–3 secrets declared.
-  **Proposed** — not VERIFIED; the workstation Live path stays the supported one.
+  **ADR-0001 Accepted** (2026-12-02); slice 59 VERIFIED on Hetzner nbg1 (2026-12-03);
+  workstation Live path unchanged and still the supported default.
 - `applySchema` gets a Postgres connect timeout (`PGCONNECT_TIMEOUT_MS`,
   default 20 s) so an unreachable IPv6-only Supabase host fails instead of hanging.
 
 ### Docs
+- Monk MVL operator runbook (`docs/monk-mvl-runbook.md`, PR #225): five-phase deploy
+  guide (Phase 0–5) covering account setup, Tier 1 secrets, cluster provisioning,
+  bootstrap, verification, governance, and teardown; includes abort/retry/cleanup and
+  credential location quick-reference. VERIFIED evidence gated on ADR-0001 Accepted
+  + browser DevTools check.
+- Monk Kit deployment diagrams (`docs/ARCHITECTURE.md`, PR #226, slice 59): seven new
+  Mermaid diagrams — C4 L1 Context (Monk variant), C4 L2 Cluster Containers, Cluster
+  Startup DAG (READY_MARKER edges), Bootstrap Orchestration sequence, Deployment
+  Phases E2E (Phases 2–5), Teardown sequence, and Operator Journey fork (workstation
+  vs Monk Kit branches). Covers the topology added by slice 58/59.
 - Migration guide: Modal secrets + `agentvetter-scan` deploy, Supabase
   `agentvetter_rollup_item`, and Pages demo path cutover recorded as **VERIFIED**
   (maintainer workspace 2026-10-02); operator checklist updated. See

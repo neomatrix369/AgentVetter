@@ -198,7 +198,7 @@ Required fields (minimum): `provider`, `region`, `kit_git_sha`, `https_url_redac
 - [ ] `/verify-slice` — holistic evidence verdict COMPLETE (final closing gate)
 
 ## Gate Status
-📋 PLANNED
+✅ VERIFIED (2026-12-03) — Hetzner nbg1 · ADR-0001 Accepted · gate-evidence/slice-59.json
 
 ## Session Metrics
 | Metric | Value |
