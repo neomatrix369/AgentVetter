@@ -281,3 +281,58 @@ def test_given_git_like_target_when_classified_then_is_git_url(target: str) -> N
     """
     ### Given / When / Then
     assert scan_app._is_git_url(target) is True
+
+
+# ---------------------------------------------------------------------------
+# Unit: secrets are masked by the Supabase write helper (slice 79, GWT-62.1 / 62.2)
+# ---------------------------------------------------------------------------
+
+
+def test_given_jwt_in_finding_snippet_when_inserted_then_stored_row_is_masked() -> None:
+    """Scenario: a JWT in a finding snippet never reaches Supabase unmasked.
+
+    Slice: 79 unit test of the write helper scan_app._safe_insert (GWT-62.1).
+    @contract-shape:bounded-change
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+
+    Given a finding whose snippet contains a JWT,
+    When the scan writes it with _safe_insert,
+    Then the row sent to Supabase carries a placeholder and no raw JWT.
+    """
+    ### Given
+    mock_sb = MagicMock()
+    jwt = "eyJ" + "a" * 20 + ".abcdefgh." + "ijklmnop"
+    row = {"scan_run_id": "run-1", "snippet": "token " + jwt}
+
+    ### When
+    scan_app._safe_insert(mock_sb, "findings", row, "unit jwt")
+
+    ### Then
+    sent = mock_sb.table.return_value.insert.call_args.args[0]
+    assert jwt not in sent["snippet"]
+    assert "[REDACTED]" in sent["snippet"]
+
+
+def test_given_db_uri_in_finding_snippet_when_inserted_then_stored_row_is_masked() -> None:
+    """Scenario: a database connection string in a finding snippet never reaches Supabase unmasked.
+
+    Slice: 79 unit test of the write helper scan_app._safe_insert (GWT-62.2).
+    @contract-shape:bounded-change
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+
+    Given a finding whose snippet contains a postgresql:// URI with credentials,
+    When the scan writes it with _safe_insert,
+    Then the row sent to Supabase carries a placeholder and no raw URI.
+    """
+    ### Given
+    mock_sb = MagicMock()
+    uri = "postgresql://u:p@h/x"
+    row = {"scan_run_id": "run-1", "snippet": "dsn " + uri}
+
+    ### When
+    scan_app._safe_insert(mock_sb, "findings", row, "unit db uri")
+
+    ### Then
+    sent = mock_sb.table.return_value.insert.call_args.args[0]
+    assert uri not in sent["snippet"]
+    assert "[REDACTED]" in sent["snippet"]

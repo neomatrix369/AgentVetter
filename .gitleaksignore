@@ -5,3 +5,5 @@
 6498ed5f4f2f61405280f30eeca1f4a357a0ba3e:sandbox/tests/test_redact.py:curl-auth-header:23
 6498ed5f4f2f61405280f30eeca1f4a357a0ba3e:sandbox/tests/test_redact.py:generic-api-key:11
 6498ed5f4f2f61405280f30eeca1f4a357a0ba3e:sandbox/tests/test_redact.py:generic-api-key:43
+# router.test.js literal split in 1e95ea4; gitleaks flags the fixed token literal in its original commit.
+3cbaa18420c53319c46fb3f24f0cd0a0fbc8e88d:cli/test/router.test.js:github-pat:648

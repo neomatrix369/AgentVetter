@@ -634,6 +634,61 @@ test('given real callMsArbitration path when SIE escalates then MS arbitration f
   assert.ok(decision, 'routing_decision finding inserted via real MS arbitration path');
 });
 
+test('given a finding quoting a live token when SIE and MS run then no outbound body carries the raw token', async () => {
+  /**
+   * Scenario: outbound model payloads are masked before they leave the machine (GWT-62.6).
+   * Slice: 79 — router.js sieUserContent / callMsArbitration use maskedJson.
+   * @contract-shape:bounded-change
+   * Outcome anchor: Outbound model payloads never carry raw secret-looking values
+   *
+   * Given a Snyk finding whose message quotes a GitHub token,
+   *   and fetch that records every request body and escalates to arbitration,
+   * When runRoute runs with the real SIE and MS callers,
+   * Then every outbound body is free of the raw token and carries the masked form.
+   */
+  // -- Given --
+  const rawToken = 'ghp_' + 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const supabase = createRouterSupabaseStub({
+    nonRouterFindings: [
+      { scan_run_id: 'run-1', scanner_source: 'Snyk', severity: 'red', category: 'secret', message: `leaked ${rawToken}` },
+      { scan_run_id: 'run-1', scanner_source: 'Cisco', severity: 'green', category: 'vuln', message: 'clean' },
+    ],
+    scanners: [
+      { scanner_source: 'Snyk', status: 'completed' },
+      { scanner_source: 'Cisco', status: 'completed' },
+    ],
+  });
+  const originalFetch = globalThis.fetch;
+  const bodies = [];
+  let callCount = 0;
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(init.body);
+    callCount += 1;
+    const content = callCount === 1
+      ? '{"escalate": true, "low_confidence": false, "reasoning": "conflicting scanners"}'
+      : '{"final_severity": "amber", "reasoning": "masked review"}';
+    return { ok: true, async json() { return { choices: [{ message: { content } }] }; } };
+  };
+
+  // -- When --
+  try {
+    await withRouterEnv(() => runRoute('batch-1', {
+      getSupabaseFn: () => supabase,
+      callSieFn: undefined,
+      callMsArbitrationFn: undefined,
+    }));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  // -- Then --
+  assert.ok(bodies.length >= 2, 'SIE and MS arbitration both sent a request');
+  for (const body of bodies) {
+    assert.ok(!body.includes(rawToken), 'raw token must not appear in outbound body');
+  }
+  assert.ok(bodies.some((b) => b.includes('[REDACTED_TOKEN]')), 'exact masked placeholder present in outbound body');
+});
+
 test('given real callMsTriage path when SIE escalates empty findings then MS triage fetch is executed', async () => {
   /**
    * Scenario: callMsTriage executes via the real HTTP path, not an injected fn.
@@ -715,7 +770,7 @@ test('given model reasoning quotes a secret when routing persists then the store
   /**
    * Scenario: a secret quoted in SIE reasoning is not stored in the anon-readable findings table.
    * Slice: stored-evidence masking (PR #212 review follow-up).
-   * CONTRACT_SHAPE: bounded-change
+   * @contract-shape:bounded-change
    * Outcome anchor: Stored routing evidence never carries raw secrets and stays readable
    *
    * Given SIE reasoning contains an API key-looking value,
@@ -747,7 +802,7 @@ test('given a quoted Bearer phrase in reasoning when routing persists then the s
   /**
    * Scenario: masking a Bearer phrase inside reasoning keeps the stored finding valid JSON.
    * Slice: stored-evidence masking (PR #212 review follow-up).
-   * CONTRACT_SHAPE: bounded-change
+   * @contract-shape:bounded-change
    * Outcome anchor: Stored routing evidence never carries raw secrets and stays readable
    *
    * Given SIE reasoning quotes a Bearer phrase followed by a closing quote,
@@ -772,4 +827,58 @@ test('given a quoted Bearer phrase in reasoning when routing persists then the s
   const stored = supabase.calls.inserts[0].message;
   assert.ok(!stored.includes(token), 'token must not be stored');
   assert.ok(JSON.parse(stored).reasoning, 'stored message must parse as JSON');
+});
+
+test('given a JWT and a DB URI in model arbitration reasoning when routed then the stored decision row is masked', async () => {
+  /**
+   * Scenario: journey from model response to stored finding — secrets quoted in arbitration reasoning
+   * never reach the anon-readable findings table.
+   * Slice: 79 — GWT-62.1 and 62.2 journey (model response to stored row).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Stored routing evidence never carries raw secrets and stays readable
+   *
+   * Given SIE escalates and Model Studio's arbitration reasoning quotes a JWT and a DB URI,
+   * When runRoute persists the decision,
+   * Then the stored routing_decision row carries placeholders and no raw secret.
+   */
+  // -- Given --
+  const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJlMTIz';
+  const dbUri = 'postgresql://u:p@h/x';
+  const supabase = createRouterSupabaseStub({
+    nonRouterFindings: [
+      { scan_run_id: 'run-1', scanner_source: 'Snyk', severity: 'red', category: 'vuln', message: 'CVE-x' },
+      { scan_run_id: 'run-1', scanner_source: 'Cisco', severity: 'green', category: 'vuln', message: 'clean' },
+    ],
+    scanners: [
+      { scanner_source: 'Snyk', status: 'completed' },
+      { scanner_source: 'Cisco', status: 'completed' },
+    ],
+  });
+  const originalFetch = globalThis.fetch;
+  let callCount = 0;
+  globalThis.fetch = async () => {
+    callCount += 1;
+    const content = callCount === 1
+      ? '{"escalate": true, "low_confidence": false, "reasoning": "conflicting scanners"}'
+      : `{"final_severity": "amber", "reasoning": "saw ${jwt} and ${dbUri}"}`;
+    return { ok: true, async json() { return { choices: [{ message: { content } }] }; } };
+  };
+
+  // -- When --
+  try {
+    await withRouterEnv(() => runRoute('batch-1', {
+      getSupabaseFn: () => supabase,
+      callSieFn: undefined,
+      callMsArbitrationFn: undefined,
+    }));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  // -- Then --
+  const decision = supabase.calls.inserts.find((f) => f.category === 'routing_decision');
+  assert.ok(decision, 'routing_decision row was stored');
+  assert.equal(decision.message.includes(jwt), false, 'raw JWT must not be stored');
+  assert.equal(decision.message.includes(dbUri), false, 'raw DB URI must not be stored');
+  assert.ok(decision.message.includes('[REDACTED]'), 'masked placeholder stored');
 });

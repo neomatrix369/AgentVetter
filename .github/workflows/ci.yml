@@ -3,7 +3,8 @@ name: CI
 # Ultra-minimal PR / merge gates (parity with quine-factory 2026-09-11 cut).
 # Ship-path coverage stays on the merge gate (ADR-0013 Must).
 # Deferred to lesser-frequency slots:
-#   - Semgrep · CodeQL · gitleaks full · Trivy full · dashboard prototype tests
+#   - Semgrep · CodeQL · gitleaks full · Trivy full
+#   - Dashboard prototype tests run on PRs (prototype-dashboard-tests; restored 2026-12-03, slice 79)
 #       → nightly.yml (A daily 02:00 UTC)
 #   - Meterian strict · SBOM · Chalk → supply-chain.yml (B Mon 03:00 UTC)
 #   - Stryker / mutmut → mutation.yml (C 1st+15th 04:00 UTC)
@@ -220,3 +221,21 @@ jobs:
       - uses: trufflesecurity/trufflehog@v3.97.4
         with:
           extra_args: --only-verified --exclude-paths=.trufflehog-exclude
+
+  prototype-dashboard-tests:
+    name: Prototype dashboard tests (PR gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+          cache-dependency-path: prototypes/dc-dashboard/package-lock.json
+      - run: npm ci
+        working-directory: prototypes/dc-dashboard
+      - run: npm run lint
+        working-directory: prototypes/dc-dashboard
+      - run: npm test
+        working-directory: prototypes/dc-dashboard

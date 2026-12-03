@@ -431,6 +431,8 @@ test('slice 79: judge text is stored with secret-looking values masked', async (
   /**
    * Scenario: a judge that quotes a scanned token must not store the raw token.
    * Slice: 79 — judge output masking (CHANGELOG: stored evidence is always masked).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Stored evidence never carries raw secret-looking values
    *
    * Given judges whose reasons quote a GitHub-style token,
    * When the panel run is persisted,
@@ -460,6 +462,8 @@ test('slice 79: every judge text field is masked in stored rows and outbound pro
   /**
    * Scenario: a token in the finding message, analysis, a judge error and a final reason never leaves unmasked.
    * Slice: 79 — GWT-62.6 (judge text masking).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Stored evidence never carries raw secret-looking values
    *
    * Given a candidate and judge errors that all quote a GitHub-style token,
    * When the panel runs and persists,
@@ -498,5 +502,111 @@ test('slice 79: every judge text field is masked in stored rows and outbound pro
     // -- Then --
     assert.equal(outbound.some((text) => text.includes(token)), false, 'outbound prompts must be masked');
     assert.equal(JSON.stringify(supabase.inserted).includes(token), false, 'stored rows must be masked');
+    // GWT-62.6: file_path and location are paths, not scanned text, so they stay unmasked in outbound prompts.
+    assert.ok(outbound.some((text) => text.includes(CANDIDATE.evidence.file_path)), 'file_path must stay unmasked in outbound prompts');
+    assert.ok(outbound.some((text) => text.includes(`"location":"${CANDIDATE.evidence.location}"`)), 'location must stay unmasked in outbound prompts');
+  });
+});
+
+test('slice 79: a token in the item label is masked in every outbound judge prompt', async () => {
+  /**
+   * Scenario: the item label goes to the judge models, so a token in it must not leave unmasked.
+   * Slice: 79 — GWT-62.6 (outbound masking covers the item field too).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Outbound model payloads never carry raw secret-looking values
+   *
+   * Given a candidate whose item label embeds a GitHub-style token,
+   * When the panel runs,
+   * Then no outbound prompt contains the raw token and a masked placeholder appears.
+   */
+  await withSieEnv(async () => {
+    // -- Given --
+    const token = 'ghp_' + 'c'.repeat(36);
+    const candidate = { ...CANDIDATE, item_label: 'repo-' + token };
+    const outbound = [];
+    const callChatApiFn = async (_base, _key, _model, _systemPrompt, userContent) => {
+      outbound.push(userContent);
+      return answered('true_positive', 0.9, 'clean reason');
+    };
+
+    // -- When --
+    await runPanelForCandidate(candidate, {
+      listModelsFn: async () => ([{ id: 'gen-4b', kind: 'generate' }]),
+      callChatApiFn,
+    });
+
+    // -- Then --
+    assert.ok(outbound.length > 0, 'judges were called');
+    assert.equal(outbound.some((text) => text.includes(token)), false, 'raw token must not reach any outbound prompt');
+    assert.ok(outbound.some((text) => text.includes('[REDACTED_TOKEN]')), 'masked placeholder must appear in outbound prompts');
+  });
+});
+
+test('slice 79: file_path and location reach the judge unmasked (GWT-62.6)', async () => {
+  /**
+   * Scenario: a path that looks like a token is still sent verbatim, because paths are not scanned text.
+   * Slice: 79 — GWT-62.6 (file_path and location are left unmasked).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Outbound model payloads never carry raw secret-looking values
+   *
+   * Given a candidate whose file path contains a token-shaped string,
+   * When the panel runs,
+   * Then the outbound prompts carry that path exactly as recorded.
+   */
+  await withSieEnv(async () => {
+    // -- Given --
+    const path = 'ghp_' + 'd'.repeat(36) + '.md';
+    const candidate = { ...CANDIDATE, finding: { ...CANDIDATE.finding, file_path: path } };
+    const outbound = [];
+    const callChatApiFn = async (_base, _key, _model, _systemPrompt, userContent) => {
+      outbound.push(userContent);
+      return answered('true_positive', 0.9, 'clean reason');
+    };
+
+    // -- When --
+    await runPanelForCandidate(candidate, {
+      listModelsFn: async () => ([{ id: 'gen-4b', kind: 'generate' }]),
+      callChatApiFn,
+    });
+
+    // -- Then --
+    assert.ok(outbound.some((text) => text.includes(path)), 'file_path must be sent verbatim');
+  });
+});
+
+test('slice 79: masking the item label changes only the item field in outbound prompts', async () => {
+  /**
+   * Scenario: the only difference between a tokened label and a clean label is the masked item field.
+   * Slice: 79 — GWT-62.6 (complement check for the item-label masking).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Outbound model payloads never carry raw secret-looking values
+   *
+   * Given two runs that differ only in the item label (one tokened, one clean),
+   * When both panels run,
+   * Then each outbound prompt matches the clean run except for the masked label.
+   */
+  await withSieEnv(async () => {
+    // -- Given / When --
+    const runWithLabel = async (label) => {
+      const outbound = [];
+      const callChatApiFn = async (_base, _key, model, systemPrompt, userContent) => {
+        outbound.push(JSON.stringify({ model, systemPrompt, userContent }));
+        return answered('true_positive', 0.9, 'clean reason');
+      };
+      await runPanelForCandidate({ ...CANDIDATE, item_label: label }, {
+        listModelsFn: async () => ([{ id: 'gen-4b', kind: 'generate' }]),
+        callChatApiFn,
+      });
+      return outbound;
+    };
+    const tokened = await runWithLabel('repo-ghp_' + 'e'.repeat(36));
+    const clean = await runWithLabel('repo-plain');
+
+    // -- Then --
+    assert.ok(tokened.length > 0, 'the panel must make outbound calls, or the check is vacuous');
+    assert.equal(tokened.length, clean.length, 'same number of outbound calls');
+    // Order-independent: judge calls run concurrently, so compare the sorted multisets.
+    const expected = clean.map((text) => text.replace('repo-plain', 'repo-[REDACTED_TOKEN]')).sort();
+    assert.deepEqual(tokened.slice().sort(), expected);
   });
 });

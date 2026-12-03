@@ -109,7 +109,7 @@ Task: Do not invent or guess at specific vulnerabilities — there is no finding
 Output JSON only: {"severity": "red"|"amber"|"green", "recommendation": "<short action>", "reasoning": "<2-3 sentences>"}`;
 
 function sieUserContent(itemLabel, findings, scanners, conflicting, unusual_status) {
-  return JSON.stringify({
+  return maskedJson({
     item: itemLabel,
     findings: findings.map(f => ({ scanner_source: f.scanner_source, severity: f.severity, category: f.category, message: f.message })),
     scanner_statuses: scanners.map(s => ({ scanner: s.scanner_source, status: s.status })),
@@ -123,7 +123,7 @@ async function callSie(itemLabel, findings, scanners, conflicting, unusual_statu
 }
 
 async function callMsArbitration(itemLabel, findings, signals, sieReasoning, model, baseUrl, apiKey) {
-  const user = JSON.stringify({
+  const user = maskedJson({
     item: itemLabel,
     findings: findings.map(f => ({ scanner_source: f.scanner_source, severity: f.severity, category: f.category, message: f.message })),
     signals,
@@ -133,7 +133,7 @@ async function callMsArbitration(itemLabel, findings, signals, sieReasoning, mod
 }
 
 async function callMsTriage(itemLabel, itemType, scanners, sieReasoning, model, baseUrl, apiKey) {
-  const user = JSON.stringify({
+  const user = maskedJson({
     item: itemLabel,
     item_type: itemType || 'unknown',
     scanner_statuses: scanners.map(s => ({ scanner: s.scanner_source, status: s.status })),
@@ -181,6 +181,11 @@ function maskEnvelopeStrings(value) {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, maskEnvelopeStrings(v)]));
   }
   return value;
+}
+
+/** Outbound model payloads: mask every string leaf before it leaves the machine (GWT-62.6). */
+function maskedJson(value) {
+  return JSON.stringify(maskEnvelopeStrings(value));
 }
 
 async function replaceRouterFinding(supabase, scanRun, severity, category, envelope) {

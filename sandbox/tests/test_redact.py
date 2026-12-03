@@ -17,6 +17,11 @@ FAKE_ROW_KEY = "sk-" + "test-12345678"
 
 
 def test_given_api_key_in_snippet_when_redacted_then_value_is_masked() -> None:
+    """Scenario: an API key assignment in a snippet is masked.
+
+    Slice: 79 evidence redaction (baseline rule).
+    @contract-shape:pure-function
+    """
     ### Given
     snippet = 'API_KEY = "' + FAKE_KEY + '"'
 
@@ -29,6 +34,11 @@ def test_given_api_key_in_snippet_when_redacted_then_value_is_masked() -> None:
 
 
 def test_given_bearer_token_in_console_when_redacted_then_token_is_masked() -> None:
+    """Scenario: a Bearer token in console output is masked.
+
+    Slice: 79 evidence redaction (baseline rule).
+    @contract-shape:pure-function
+    """
     ### Given
     console = "curl -H 'Authorization: Bearer " + FAKE_TOKEN + "' https://x"
 
@@ -41,6 +51,11 @@ def test_given_bearer_token_in_console_when_redacted_then_token_is_masked() -> N
 
 
 def test_given_plain_text_when_redacted_then_text_is_unchanged() -> None:
+    """Scenario: text with no secret-looking values is returned unchanged.
+
+    Slice: 79 evidence redaction (negative control).
+    @contract-shape:pure-function
+    """
     ### Given
     text = "subprocess.run(ls, shell=True)"
 
@@ -49,6 +64,11 @@ def test_given_plain_text_when_redacted_then_text_is_unchanged() -> None:
 
 
 def test_given_row_with_evidence_when_redacted_then_only_evidence_fields_change() -> None:
+    """Scenario: redact_row masks evidence fields and leaves the rest of the row alone.
+
+    Slice: 79 write-path helper (redact_row).
+    @contract-shape:pure-function
+    """
     ### Given
     snippet = 'token="' + FAKE_ROW_KEY + '"'
     row = {"snippet": snippet, "scanner_source": "Snyk", "severity": "red"}
@@ -338,9 +358,12 @@ def test_given_service_token_in_amended_format_when_redacted_then_token_is_maske
 def test_given_token_attached_to_text_when_redacted_then_token_is_masked(
     text: str, expected: str
 ) -> None:
-    """Scenario: GitHub, live-key and AWS tokens are masked even when glued to a word or joined by an underscore.
+    """Scenario: tokens are masked when glued to a word or joined by an underscore.
 
-    Slice: 79 security hardening (GWT-62.3, underscore boundary).
+    Covers GitHub, live-key and AWS tokens (GWT-62.3, underscore boundary) and the
+    JWT and DB-URI glued clauses (GWT-62.1 and GWT-62.2).
+
+    Slice: 79 security hardening (GWT-62.1, 62.2, 62.3).
     @contract-shape:pure-function
     Outcome anchor: Stored evidence never carries raw secret-looking values
     """
@@ -366,11 +389,13 @@ def test_given_token_attached_to_text_when_redacted_then_token_is_masked(
         "cf-legacy-unprefixed",
         "netlify-unlabelled",
         "kelvin-lookalike-key-ascii-only",
-        "long-s-lookalike-password-ascii-only",
+        "long-s-lookalike-password-ascii-only-parked-2026-11-24",
     ],
 )
 def test_given_shape_outside_the_rules_when_redacted_then_text_is_unchanged(text: str) -> None:
     """Scenario: hashes, release identifiers, short or legacy Cloudflare strings and unlabelled Netlify tokens are left unchanged.
+
+    Known limit, not a fix: matching is ASCII-only, so a password label spelt with a lookalike letter (long s, Kelvin sign) is NOT masked. Parked by the operator (DECISIONS 2026-11-24, ASCII-only matching).
 
     Slice: 79 security hardening (GWT-62.3 negatives, amended).
     @contract-shape:pure-function
@@ -423,7 +448,7 @@ def test_given_jwt_in_evidence_row_when_redact_row_then_snippet_is_masked() -> N
 
 
 def test_given_adversarial_jwt_like_run_when_redacted_then_it_finishes_quickly() -> None:
-    """Scenario: a long run of JWT-like fragments is scanned within a bounded time (per-start cost is capped, so total cost is linear).
+    """Scenario: a long run of JWT-like fragments is scanned within a bounded time (each failed start skips its character run, so total cost is linear).
 
     Slice: 79 security hardening (review follow-up, JWT rule).
     @contract-shape:pure-function
@@ -443,3 +468,182 @@ def test_given_adversarial_jwt_like_run_when_redacted_then_it_finishes_quickly()
 
     ### Then
     assert elapsed < 2.0, f"redaction took {elapsed:.2f}s"
+
+
+# ---------------------------------------------------------------------------
+# Boundary and contract cases (slice 79 AT-completeness follow-up)
+# ---------------------------------------------------------------------------
+
+JWT_TEST_SIZE = 2048  # test-input size only; the scanner has no cap
+CF_USER_TOKEN_MIN = 40  # documented Cloudflare body length (GWT-62.3)
+
+
+def test_given_empty_text_when_redacted_then_empty_text_is_returned() -> None:
+    """Scenario: empty evidence passes through unchanged.
+
+    Slice: 79 boundary coverage (empty input).
+    @contract-shape:pure-function
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+    """
+    ### Given / When / Then
+    assert redact.redact_secrets("") == ""
+
+
+def test_given_cloudflare_token_at_minimum_length_when_redacted_then_masked() -> None:
+    """Scenario: a prefixed Cloudflare token with exactly 40 body characters is masked.
+
+    Slice: 79 boundary coverage (GWT-62.3 lower bound).
+    @contract-shape:pure-function
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+    """
+    ### Given
+    token = "cfut_" + CF_BODY[:CF_USER_TOKEN_MIN]
+
+    ### When
+    out = redact.redact_secrets("token " + token + " end")
+
+    ### Then
+    assert out == "token [REDACTED] end"
+
+
+def test_given_jwt_segment_at_test_input_size_when_redacted_then_masked() -> None:
+    """Scenario: a JWT with a 2048-character segment is masked.
+
+    Slice: 79 boundary coverage (oversized-input boundary; the scanner has no cap).
+    @contract-shape:pure-function
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+    """
+    ### Given
+    token = "eyJ" + "a" * JWT_TEST_SIZE + ".abcde.fghij"
+
+    ### When
+    out = redact.redact_secrets("x " + token + " y")
+
+    ### Then
+    assert out == "x [REDACTED] y"
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        "eyJ" + "a" * (JWT_TEST_SIZE + 1) + ".abcde.fghij",
+        "eyJaaaaa.abcde." + "b" * (JWT_TEST_SIZE + 1),
+    ],
+    ids=["header-over-size", "signature-over-size"],
+)
+def test_given_jwt_segment_over_test_input_size_when_redacted_then_masked_in_full(
+    token: str,
+) -> None:
+    """Scenario: a JWT with an oversized segment is masked in full, never partly.
+
+    Slice: 79 fail-closed decision (operator 2026-12-03). This replaces the 2026-11-24
+    residual-risk pin. The scan is linear, so no length cap is needed for safety.
+    @contract-shape:pure-function
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+    """
+    ### Given / When / Then
+    assert redact.redact_secrets("x " + token + " y") == "x [REDACTED] y"
+
+
+def test_given_two_secrets_in_one_text_when_redacted_then_both_are_masked() -> None:
+    """Scenario: several secrets in one snippet are all masked, not just the first.
+
+    Slice: 79 boundary coverage (many-cardinality, C3).
+    @contract-shape:pure-function
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+    """
+    ### Given
+    github_token = "ghp_" + "a" * 36
+    text = 'API_KEY="' + FAKE_KEY + '" and ' + github_token + " end"
+
+    ### When
+    out = redact.redact_secrets(text)
+
+    ### Then
+    assert FAKE_KEY not in out
+    assert github_token not in out
+    assert out.count("REDACTED") == 2  # noqa: PLR2004
+
+
+def test_given_redacted_text_when_redacted_again_then_output_is_unchanged() -> None:
+    """Scenario: redaction is idempotent, so re-running it on stored evidence changes nothing.
+
+    Slice: 79 boundary coverage (idempotency, C4a).
+    @contract-shape:pure-function
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+    """
+    ### Given
+    text = 'API_KEY="' + FAKE_KEY + '" and ghp_' + "a" * 36 + " and " + FAKE_TOKEN
+
+    ### When
+    once = redact.redact_secrets(text)
+    twice = redact.redact_secrets(once)
+
+    ### Then
+    assert twice == once
+
+
+def test_given_non_string_when_redacted_then_type_error_is_raised() -> None:
+    """Scenario: redact_secrets refuses non-string input with a TypeError.
+
+    Slice: 79 input contract (operator decision 2026-12-03). redact_row keeps non-string
+    fields untouched; this is the lower-level function's contract.
+    @contract-shape:pure-function
+    Outcome anchor: Invalid input fails loudly instead of passing through unredacted
+    """
+    ### Given / When / Then
+    with pytest.raises(TypeError, match="expects str"):
+        redact.redact_secrets(None)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("eyJhbGciOiJIUzI1NiJ9.e30.c2ln", "[REDACTED]"),
+        ("x eyJhbGciOiJub25lIn0.e30. y", "x [REDACTED] y"),
+        ("eyJhbGciOiJIUzI1NiJ9.x.c2ln", "[REDACTED]"),
+    ],
+    ids=["short-payload-signed", "unsigned-empty-signature", "one-char-payload"],
+)
+def test_given_jwt_with_one_char_segment_when_redacted_then_masked(
+    text: str, expected: str
+) -> None:
+    """Scenario: a JWT with a one-character payload or empty signature is replaced exactly.
+
+    Slice: 79 fail-closed decision, segment minimum lowered to 1 (operator 2026-12-03).
+    @contract-shape:pure-function
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+    """
+    ### Given / When / Then
+    assert redact.redact_secrets(text) == expected
+
+
+def test_given_eyj_prose_without_jwt_shape_when_redacted_then_unchanged() -> None:
+    """Scenario: the bare prefix 'eyJ' followed by dots, with no segment content, is not masked.
+
+    Slice: 79 fail-closed decision (negative control for the 1-character minimum).
+    @contract-shape:pure-function
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+    """
+    ### Given / When / Then
+    assert redact.redact_secrets("eyJ.x.y") == "eyJ.x.y"
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        "eyJ" + "a" * 65536 + ".abcde.fghij",
+        "eyJhbGciOiJIUzI1NiJ9." + "a" * 65536 + ".fghij",
+        "eyJhbGciOiJIUzI1NiJ9.abcde." + "b" * 65536,
+    ],
+    ids=["header-64kib", "payload-64kib", "signature-64kib"],
+)
+def test_given_jwt_segment_of_64_kib_when_redacted_then_masked_in_full(token: str) -> None:
+    """Scenario: a 64 KiB header, payload or signature is masked in full (no hidden cap in any segment).
+
+    Slice: 79 fail-closed decision (operator 2026-12-03).
+    @contract-shape:pure-function
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+    """
+    ### Given / When / Then
+    assert redact.redact_secrets("x " + token + " y") == "x [REDACTED] y"

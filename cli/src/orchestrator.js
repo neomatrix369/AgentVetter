@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { ensureSchema } from './ensureSchema.js';
 import { getSupabase } from './supabaseClient.js';
 import { hashLocalPath } from './hash.js';
@@ -67,8 +68,44 @@ async function findLatestByIdentifier(supabase, identifier) {
   return Array.isArray(data) ? data[0] : null;
 }
 
-async function upsertItem(supabase, target) {
-  const identifier = target.identifier || normalizeIdentifier(target.target);
+// URL identifiers can carry userinfo or query-string secrets, and the items table is anon-readable.
+// Anything that looks like a URL is stored as scheme + host + path only, when that is unambiguous; any
+// ambiguous or secret-bearing form is stored as a stable SHA-256 prefix of the raw value instead. Non-URL
+// identifiers (org/repo/path, npm:pkg@1.0, @scope/pkg) are unchanged.
+const URL_PREFIX = /^(?:(https?):\/*|([a-z][a-z0-9+.-]*):\/\/)([\s\S]*)$/i;
+const EMBEDDED_URL = /[a-z][a-z0-9+.-]*:\/\//i;
+const SCHEME_USERINFO = /^[a-z][a-z0-9+.-]*:[^:@]*:[^@]*@/i;
+
+function hashedIdentifier(trimmed) {
+  return 'url-redacted:' + createHash('sha256').update(trimmed).digest('hex').slice(0, 32);
+}
+
+// Userinfo is trusted only when its "@" comes before the first "/". Returns null when ambiguous.
+function hostAndPath(rest) {
+  const firstDelimiter = rest.search(/\//);
+  const at = rest.lastIndexOf('@');
+  if (at !== -1 && (firstDelimiter === -1 || at > firstDelimiter)) return null;
+  return at === -1 ? rest : rest.slice(at + 1);
+}
+
+function sanitiseUrl(match) {
+  const [, httpScheme, otherScheme, rest] = match;
+  if (/[?#]/.test(rest)) return null;
+  const host = hostAndPath(rest);
+  return host === null ? null : `${httpScheme || otherScheme}://${host}`;
+}
+
+export function storableIdentifier(raw) {
+  const value = String(raw ?? '');
+  const trimmed = value.trim();
+  const match = trimmed.match(URL_PREFIX);
+  if (match) return sanitiseUrl(match) ?? hashedIdentifier(trimmed);
+  const looksUrlish = EMBEDDED_URL.test(trimmed) || SCHEME_USERINFO.test(trimmed);
+  return looksUrlish ? hashedIdentifier(trimmed) : value;
+}
+
+export async function upsertItem(supabase, target) {
+  const identifier = storableIdentifier(target.identifier || normalizeIdentifier(target.target));
   const name = itemNameFor(target, identifier);
   const contentHash = await contentHashFor(target, identifier);
   // A placeholder hash marks an item that has never completed a scan: never a cache hit.

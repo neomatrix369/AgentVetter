@@ -962,13 +962,13 @@ def _resolve_tessl_workspace() -> tuple[str | None, str]:
     env_ws = (os.environ.get("TESSL_WORKSPACE") or "").strip()
 
     username = None
-    who_code, who_out, who_err = _run(["npx", "--yes", "tessl@latest", "whoami", "--json"])
+    who_code, who_out, who_err = _run(["npx", "--yes", "tessl@0.127.0", "whoami", "--json"])
     if who_code == 0:
         username = _parse_tessl_whoami_username(_safe_json(who_out))
     _remember_tessl_identity(username=username)
 
     list_code, list_out, list_err = _run(
-        ["npx", "--yes", "tessl@latest", "workspace", "list", "--json"]
+        ["npx", "--yes", "tessl@0.127.0", "workspace", "list", "--json"]
     )
     if list_code != 0:
         # Cannot validate membership — honour env override if present.
@@ -1013,7 +1013,7 @@ def _tessl_review_run_argv(judge_type: str, workdir: str, workspace: str, force:
     argv = [
         "npx",
         "--yes",
-        "tessl@latest",
+        "tessl@0.127.0",
         "review",
         "run",
         judge_type,
@@ -1033,7 +1033,7 @@ def _capture_review_run_id(workspace: str, run_parsed) -> str | None:
         [
             "npx",
             "--yes",
-            "tessl@latest",
+            "tessl@0.127.0",
             "review",
             "view",
             "--last",
@@ -1132,7 +1132,7 @@ def _tessl_scenario_generate_argv(
     return [
         "npx",
         "--yes",
-        "tessl@latest",
+        "tessl@0.127.0",
         "scenario",
         "generate",
         workdir,
@@ -1144,7 +1144,7 @@ def _tessl_scenario_generate_argv(
 
 
 def _tessl_scenario_view_argv(gen_id: str | None) -> list[str]:
-    argv = ["npx", "--yes", "tessl@latest", "scenario", "view"]
+    argv = ["npx", "--yes", "tessl@0.127.0", "scenario", "view"]
     if gen_id:
         argv.append(gen_id)
     else:
@@ -1157,7 +1157,7 @@ def _tessl_scenario_download_argv(gen_id: str, workdir: str) -> list[str]:
     return [
         "npx",
         "--yes",
-        "tessl@latest",
+        "tessl@0.127.0",
         "scenario",
         "download",
         gen_id,
@@ -1448,7 +1448,7 @@ def _tessl_project_create_argv(workspace: str, project_name: str) -> list[str]:
     return [
         "npx",
         "--yes",
-        "tessl@latest",
+        "tessl@0.127.0",
         "project",
         "create",
         "--workspace",
@@ -1458,14 +1458,14 @@ def _tessl_project_create_argv(workspace: str, project_name: str) -> list[str]:
 
 
 def _tessl_project_repair_argv() -> list[str]:
-    return ["npx", "--yes", "tessl@latest", "project", "repair", "--yes"]
+    return ["npx", "--yes", "tessl@0.127.0", "project", "repair", "--yes"]
 
 
 def _tessl_eval_run_argv(workdir: str, *, as_json: bool = False) -> list[str]:
     argv = [
         "npx",
         "--yes",
-        "tessl@latest",
+        "tessl@0.127.0",
         "eval",
         "run",
         workdir,
@@ -1479,7 +1479,7 @@ def _tessl_eval_run_argv(workdir: str, *, as_json: bool = False) -> list[str]:
 
 
 def _tessl_eval_view_argv(eval_id: str) -> list[str]:
-    return ["npx", "--yes", "tessl@latest", "eval", "view", eval_id, "--json"]
+    return ["npx", "--yes", "tessl@0.127.0", "eval", "view", eval_id, "--json"]
 
 
 def _parse_eval_status(parsed) -> str | None:
@@ -2001,7 +2001,7 @@ def run_tessl(
             on_row_progress,
             {"scanner_source": lint_source, "status": "running", "checks_run": 0},
         )
-        code, out, err = _run(["npx", "--yes", "tessl@latest", "skill", "lint", workdir])
+        code, out, err = _run(["npx", "--yes", "tessl@0.127.0", "skill", "lint", workdir])
         console = _build_console(out, err)
         if code != 0:
             lint_row = {
