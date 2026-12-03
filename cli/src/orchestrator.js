@@ -69,31 +69,39 @@ async function findLatestByIdentifier(supabase, identifier) {
 }
 
 // URL identifiers can carry userinfo or query-string secrets, and the items table is anon-readable.
-// http(s) identifiers, with any number of slashes after the scheme, and any other "scheme://" identifier
-// are treated as URLs. Stored as scheme + host + path only when there is no query or fragment and the
-// userinfo is unambiguous (its "@" comes before the first "/"). Anything else that looks like a URL
-// (a query or fragment, an "@" after the authority, or URL text embedded after other text) is stored as
-// a stable SHA-256 prefix of the raw value: no secret text is stored, and distinct targets stay distinct.
-// Non-URL identifiers (org/repo/path, npm:pkg@1.0) are unchanged.
+// Anything that looks like a URL is stored as scheme + host + path only, when that is unambiguous; any
+// ambiguous or secret-bearing form is stored as a stable SHA-256 prefix of the raw value instead. Non-URL
+// identifiers (org/repo/path, npm:pkg@1.0, @scope/pkg) are unchanged.
 const URL_PREFIX = /^(?:(https?):\/*|([a-z][a-z0-9+.-]*):\/\/)([\s\S]*)$/i;
 const EMBEDDED_URL = /[a-z][a-z0-9+.-]*:\/\//i;
+const SCHEME_USERINFO = /^[a-z][a-z0-9+.-]*:[^:@]*:[^@]*@/i;
+
+function hashedIdentifier(trimmed) {
+  return 'url-redacted:' + createHash('sha256').update(trimmed).digest('hex').slice(0, 32);
+}
+
+// Userinfo is trusted only when its "@" comes before the first "/". Returns null when ambiguous.
+function hostAndPath(rest) {
+  const firstDelimiter = rest.search(/\//);
+  const at = rest.lastIndexOf('@');
+  if (at !== -1 && (firstDelimiter === -1 || at > firstDelimiter)) return null;
+  return at === -1 ? rest : rest.slice(at + 1);
+}
+
+function sanitiseUrl(match) {
+  const [, httpScheme, otherScheme, rest] = match;
+  if (/[?#]/.test(rest)) return null;
+  const host = hostAndPath(rest);
+  return host === null ? null : `${httpScheme || otherScheme}://${host}`;
+}
+
 export function storableIdentifier(raw) {
   const value = String(raw ?? '');
   const trimmed = value.trim();
-  const hashed = () => 'url-redacted:' + createHash('sha256').update(trimmed).digest('hex').slice(0, 32);
   const match = trimmed.match(URL_PREFIX);
-  if (!match) {
-    // scheme:... with an @ and no slashes (ssh:git:token@host) is still userinfo-shaped: fail closed.
-    const schemeLike = /^[a-z][a-z0-9+.-]*:[^:@]*:[^@]*@/i.test(trimmed);
-    return EMBEDDED_URL.test(trimmed) || schemeLike ? hashed() : value;
-  }
-  const scheme = (match[1] || match[2]) + '://';
-  const rest = match[3];
-  if (/[?#]/.test(rest)) return hashed();
-  const firstDelimiter = rest.search(/\//);
-  const at = rest.lastIndexOf('@');
-  if (at !== -1 && (firstDelimiter === -1 || at > firstDelimiter)) return hashed();
-  return scheme + (at === -1 ? rest : rest.slice(at + 1));
+  if (match) return sanitiseUrl(match) ?? hashedIdentifier(trimmed);
+  const looksUrlish = EMBEDDED_URL.test(trimmed) || SCHEME_USERINFO.test(trimmed);
+  return looksUrlish ? hashedIdentifier(trimmed) : value;
 }
 
 export async function upsertItem(supabase, target) {
