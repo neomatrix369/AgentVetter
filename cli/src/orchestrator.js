@@ -69,19 +69,22 @@ async function findLatestByIdentifier(supabase, identifier) {
 }
 
 // URL identifiers can carry userinfo or query-string secrets, and the items table is anon-readable.
-// Any "scheme://" identifier is treated as a URL. Stored as scheme + host + path only when it has no
-// query or fragment and its userinfo is unambiguous (the "@" comes before the first "/"). Anything else
-// (a query or fragment, or an "@" after the authority) is stored as a stable SHA-256 prefix of the raw
-// value: no secret text is stored, and distinct targets stay distinct. Non-URL identifiers
-// (org/repo/path) are unchanged.
+// http(s) identifiers, with any number of slashes after the scheme, and any other "scheme://" identifier
+// are treated as URLs. Stored as scheme + host + path only when there is no query or fragment and the
+// userinfo is unambiguous (its "@" comes before the first "/"). Anything else that looks like a URL
+// (a query or fragment, an "@" after the authority, or URL text embedded after other text) is stored as
+// a stable SHA-256 prefix of the raw value: no secret text is stored, and distinct targets stay distinct.
+// Non-URL identifiers (org/repo/path, npm:pkg@1.0) are unchanged.
+const URL_PREFIX = /^(?:(https?):\/*|([a-z][a-z0-9+.-]*):\/\/)([\s\S]*)$/i;
+const EMBEDDED_URL = /[a-z][a-z0-9+.-]*:\/\//i;
 export function storableIdentifier(raw) {
   const value = String(raw ?? '');
   const trimmed = value.trim();
-  const sep = trimmed.indexOf('://');
-  if (sep === -1 || !/^[a-z][a-z0-9+.-]*$/i.test(trimmed.slice(0, sep))) return value;
-  const scheme = trimmed.slice(0, sep + 3);
-  const rest = trimmed.slice(sep + 3);
   const hashed = () => 'url-redacted:' + createHash('sha256').update(trimmed).digest('hex').slice(0, 32);
+  const match = trimmed.match(URL_PREFIX);
+  if (!match) return EMBEDDED_URL.test(trimmed) ? hashed() : value;
+  const scheme = (match[1] || match[2]) + '://';
+  const rest = match[3];
   if (/[?#]/.test(rest)) return hashed();
   const firstDelimiter = rest.search(/\//);
   const at = rest.lastIndexOf('@');

@@ -173,3 +173,38 @@ test('given a credentialed URL target when upserted then the inserted items row 
   assert.equal(inserts[0].identifier.includes('tok'), false, 'credential must not be stored');
   assert.equal(inserts[0].identifier.includes('user'), false, 'userinfo must not be stored');
 });
+
+test('given malformed scheme separators with userinfo when stored then no credential remains', () => {
+  /**
+   * Scenario: a URL with one slash, or no slash, after the scheme is still sanitised.
+   * Slice: 79 — identifier sanitising (critical: fail-open on malformed separators, review 2026-12-03).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Stored evidence never carries raw secret-looking values
+   *
+   * Given https:/user:tok@host/x, https:user:tok@host/x and URL text embedded after other text,
+   * When storableIdentifier runs on each,
+   * Then no stored value contains the credential.
+   */
+  // -- Given / When / Then --
+  for (const input of ['https:/user:tok@host/x', 'https:user:tok@host/x', 'see https://user:tok@host/x']) {
+    const stored = storableIdentifier(input);
+    assert.equal(stored.includes('tok'), false, `credential leaked for ${input}`);
+    assert.equal(stored.includes('user'), false, `userinfo leaked for ${input}`);
+  }
+});
+
+test('given npm-style and scoped identifiers when stored then they are unchanged', () => {
+  /**
+   * Scenario: identifiers that merely contain a colon or @ are not treated as URLs.
+   * Slice: 79 — identifier sanitising (dedupe compatibility).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Stored evidence never carries raw secret-looking values
+   *
+   * Given npm:pkg@1.0 and @scope/pkg,
+   * When storableIdentifier runs,
+   * Then both are returned unchanged.
+   */
+  // -- Given / When / Then --
+  assert.equal(storableIdentifier('npm:pkg@1.0'), 'npm:pkg@1.0');
+  assert.equal(storableIdentifier('@scope/pkg'), '@scope/pkg');
+});
