@@ -647,3 +647,21 @@ test('given an adversarial JWT-like run when maskSecrets then it finishes quickl
   maskSecrets(dotted);
   assert.ok(performance.now() - started < 2000, 'redaction must stay within the bounded budget');
 });
+
+test('given a JWT with an oversized segment when maskSecrets then the whole token is masked (fail closed)', () => {
+  /**
+   * Scenario: a JWT with an oversized header or signature is masked in full, never partly.
+   * Slice: 79 fail-closed decision (operator 2026-12-03).
+   * @contract-shape:pure-function
+   * Outcome anchor: Stored evidence never carries raw secret-looking values
+   *
+   * Given JWTs whose header and signature exceed the old 2048-character cap,
+   * When maskSecrets runs,
+   * Then each token is replaced entirely with the placeholder.
+   */
+  // -- Given / When / Then --
+  const header = 'tag eyJ' + 'a'.repeat(3000) + '.abcde.fghij end';
+  const signature = 'tag eyJaaaaa.abcde.' + 'b'.repeat(2049) + ' end';
+  assert.equal(maskSecrets(header).text, 'tag [REDACTED] end');
+  assert.equal(maskSecrets(signature).text, 'tag [REDACTED] end');
+});

@@ -521,22 +521,24 @@ def test_given_jwt_segment_at_content_cap_when_redacted_then_masked() -> None:
     assert out == "x [REDACTED] y"
 
 
-def test_given_jwt_segment_over_content_cap_when_redacted_then_left_unmasked() -> None:
-    """Scenario: a JWT segment past the 2048-character cap is NOT masked.
+@pytest.mark.parametrize(
+    "token",
+    [
+        "eyJ" + "a" * (JWT_CONTENT_CAP + 1) + ".abcde.fghij",
+        "eyJaaaaa.abcde." + "b" * (JWT_CONTENT_CAP + 1),
+    ],
+    ids=["header-over-cap", "signature-over-cap"],
+)
+def test_given_jwt_segment_over_content_cap_when_redacted_then_masked_in_full(token: str) -> None:
+    """Scenario: a JWT with an oversized segment is masked in full, never partly.
 
-    Slice: 79 boundary coverage. Accepted residual risk (DECISIONS 2026-11-24, restated
-    2026-12-03): the whole token passes through unchanged, it is not truncated.
+    Slice: 79 fail-closed decision (operator 2026-12-03). This replaces the 2026-11-24
+    residual-risk pin. The scan is linear, so no length cap is needed for safety.
     @contract-shape:pure-function
-    Outcome anchor: Known residual risk is pinned so a change to the cap is visible
+    Outcome anchor: Stored evidence never carries raw secret-looking values
     """
-    ### Given
-    token = "eyJ" + "a" * (JWT_CONTENT_CAP + 1) + ".abcde.fghij"
-
-    ### When
-    out = redact.redact_secrets(token)
-
-    ### Then
-    assert out == token
+    ### Given / When / Then
+    assert redact.redact_secrets("x " + token + " y") == "x [REDACTED] y"
 
 
 def test_given_two_secrets_in_one_text_when_redacted_then_both_are_masked() -> None:

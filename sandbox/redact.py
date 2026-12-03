@@ -10,7 +10,8 @@ masks them at write time too. The rules mirror ``cli/src/evidenceVerify.js``
 from __future__ import annotations
 
 import re
-from typing import Any
+import string
+from typing import Any, Protocol
 
 # Evidence columns that can carry raw scanned text.
 EVIDENCE_FIELDS: tuple[str, ...] = ("snippet", "console_output", "detail", "message")
@@ -18,7 +19,63 @@ EVIDENCE_FIELDS: tuple[str, ...] = ("snippet", "console_output", "detail", "mess
 # One explicit whitespace set, mirrored in cli/src/evidenceVerify.js, so both sides agree on Unicode spaces.
 _SECRET_WS = r"\t\n\v\f\r \x1c-\x1f\x85\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\u200b\u2060\ufeff"
 _SECRET_VALUE = r"(?:\"[^\"]*\"|'[^']*'|[\"'][^\n]*|[^\"'&" + _SECRET_WS + r"]+)"
-_SECRET_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
+
+
+class _Substituter(Protocol):
+    def sub(self, repl: str, text: str) -> str: ...
+
+
+# Linear-time JWT scan (slice 79, operator decision 2026-12-03: fail closed).
+# A token is "eyJ" then three runs of at least five token characters joined by dots.
+# There is no length cap, so an oversized JWT is masked in full. A start that fails
+# skips its whole character run, so no character is scanned twice.
+_JWT_CHARS = frozenset(string.ascii_letters + string.digits + "_-")
+
+
+def _jwt_end(text: str, start: int) -> int:
+    p = start + 3
+    for seg in range(3):
+        q = p
+        while q < len(text) and text[q] in _JWT_CHARS:
+            q += 1
+        if q - p < 5:
+            return -1
+        if seg == 2:
+            return q
+        if q >= len(text) or text[q] != ".":
+            return -1
+        p = q + 1
+    return -1
+
+
+def _mask_jwts(text: str, replacement: str) -> str:
+    out: list[str] = []
+    i = 0
+    while True:
+        j = text.find("eyJ", i)
+        if j == -1:
+            break
+        end = _jwt_end(text, j)
+        if end == -1:
+            k = j + 3
+            while k < len(text) and text[k] in _JWT_CHARS:
+                k += 1
+            out.append(text[i:k])
+            i = k
+        else:
+            out.append(text[i:j])
+            out.append(replacement)
+            i = end
+    out.append(text[i:])
+    return "".join(out)
+
+
+class _JwtMasker:
+    def sub(self, repl: str, text: str) -> str:
+        return _mask_jwts(text, repl)
+
+
+_SECRET_RULES: tuple[tuple[_Substituter, str], ...] = (
     (
         re.compile(
             r"Bearer[" + _SECRET_WS + r"]+[^" + _SECRET_WS + r"]+", re.IGNORECASE | re.ASCII
@@ -62,13 +119,7 @@ _SECRET_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
         ),
         "password=[REDACTED]",
     ),
-    (
-        re.compile(
-            r"eyJ[A-Za-z0-9_-]{5,2048}\.[A-Za-z0-9_-]{5,2048}\.[A-Za-z0-9_-]{5,2048}",
-            re.ASCII,
-        ),
-        "[REDACTED]",
-    ),
+    (_JwtMasker(), "[REDACTED]"),
     (
         re.compile(
             r"(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?)(?:\+[A-Za-z0-9_]+)?://[^"

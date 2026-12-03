@@ -16,6 +16,42 @@
  */
 const SECRET_WS = String.raw`\t\n\v\f\r \x1c-\x1f\x85\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\u200b\u2060\ufeff`;
 const SECRET_VALUE = String.raw`(?:"[^"]*"|'[^']*'|["'][^\n]*|[^"'&${SECRET_WS}]+)`;
+const JWT_CHAR = /[A-Za-z0-9_-]/;
+// Linear-time JWT scan (slice 79, operator decision 2026-12-03: fail closed).
+// A token is "eyJ" then three runs of at least five token characters joined by dots.
+// No length cap: an oversized JWT is masked in full. A failed start skips its whole
+// character run, so no character is scanned twice.
+function jwtEnd(text, start) {
+  let p = start + 3;
+  for (let seg = 0; seg < 3; seg += 1) {
+    let q = p;
+    while (q < text.length && JWT_CHAR.test(text[q])) q += 1;
+    if (q - p < 5) return -1;
+    if (seg === 2) return q;
+    if (text[q] !== '.') return -1;
+    p = q + 1;
+  }
+  return -1;
+}
+function maskJwts(text, replacement) {
+  let out = '';
+  let i = 0;
+  for (;;) {
+    const j = text.indexOf('eyJ', i);
+    if (j === -1) break;
+    const end = jwtEnd(text, j);
+    if (end === -1) {
+      let k = j + 3;
+      while (k < text.length && JWT_CHAR.test(text[k])) k += 1;
+      out += text.slice(i, k);
+      i = k;
+    } else {
+      out += text.slice(i, j) + replacement;
+      i = end;
+    }
+  }
+  return out + text.slice(i);
+}
 const SECRET_RULES = [
   { re: new RegExp(String.raw`Bearer[${SECRET_WS}]+[^${SECRET_WS}]+`, 'gi'), to: 'Bearer [REDACTED]' },
   { re: /(?<![A-Za-z0-9])(sk-|sk-ant-|ospy_|tsi_|dashscope)[A-Za-z0-9_-]{8,}(?![A-Za-z0-9])/gi, to: '[REDACTED_KEY]' },
@@ -25,7 +61,7 @@ const SECRET_RULES = [
   { re: /AKIA[0-9A-Z]{16}(?![A-Za-z0-9])/g, to: '[REDACTED_TOKEN]' },
   { re: /(?<![A-Za-z0-9])(sk|rk)[_-](live|test)[_-][A-Za-z0-9]{8,}(?![A-Za-z0-9])/gi, to: '[REDACTED_KEY]' },
   { re: new RegExp(String.raw`password["']?[${SECRET_WS}]*[:=][${SECRET_WS}]*${SECRET_VALUE}`, 'gi'), to: 'password=[REDACTED]' },
-  { re: /eyJ[A-Za-z0-9_-]{5,2048}\.[A-Za-z0-9_-]{5,2048}\.[A-Za-z0-9_-]{5,2048}/g, to: '[REDACTED]' },
+  { apply: (text) => maskJwts(text, '[REDACTED]') },
   { re: new RegExp(String.raw`(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?)(?:\+[A-Za-z0-9_]+)?:\/\/[^${SECRET_WS}'"<>]+`, 'gi'), to: '[REDACTED]' },
   { re: new RegExp(String.raw`(?:FlyV1[${SECRET_WS}]+)?(?:fo1|fm2)_[A-Za-z0-9_-]{16,}(?![A-Za-z0-9])|cf(?:ut|at|k)_[A-Za-z0-9]{40,}(?![A-Za-z0-9])`, 'g'), to: '[REDACTED]' },
   { re: new RegExp(String.raw`(?<![A-Za-z0-9])netlify[_-]?(?:auth[_-]?)?token["']?[${SECRET_WS}]*[:=][${SECRET_WS}]*${SECRET_VALUE}`, 'gi'), to: 'netlify_token=[REDACTED]' },
@@ -42,7 +78,7 @@ export function maskSecrets(text, { reveal = false } = {}) {
   let out = source;
   let masked = false;
   for (const rule of SECRET_RULES) {
-    const next = out.replace(rule.re, rule.to);
+    const next = rule.apply ? rule.apply(out) : out.replace(rule.re, rule.to);
     if (next !== out) masked = true;
     out = next;
   }
