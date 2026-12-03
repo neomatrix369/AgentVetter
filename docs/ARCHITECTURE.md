@@ -222,12 +222,15 @@ clock before Modal's 300s kill — operators reconcile stranded `running` rows w
   [design/llm-usage-tracking.md](./design/llm-usage-tracking.md) ·
   [plan/TRAIL.md](./plan/TRAIL.md) Wave 13-M. **Not IMPLEMENTED** — router still
   discards provider `usage`; no Usage tab. See [STATUS.md](./STATUS.md).
-- **Wave O (Monk Kit Live packaging, DECIDED plan-only / ADR-0001 Proposed):**
-  intended path is a Monk Kit (in-cluster bootstrap + dashboard + HTTPS ingress;
-  Supabase/Modal/scanners as SaaS). **O0** + slices 58–61 in
-  [plan/TRAIL.md](./plan/TRAIL.md) Wave 15-O. **Not IMPLEMENTED** — no Kit
-  artifacts on `main`; workstation Live remains the supported path. See
-  [ADR-0001](./adr/0001-monk-deployment-and-packaging.md) · [STATUS.md](./STATUS.md).
+- **Wave O (Monk Kit Live packaging, ADR-0001 Accepted):**
+  Monk Kit (in-cluster bootstrap + dashboard + HTTPS ingress; Supabase/Modal/scanners
+  as SaaS). **O0 slice 59 VERIFIED** (operator, 2026-12-03) — `v1.0.0.yaml` + `MANIFEST`
+  on `main`; Hetzner nbg1 deploy proven end-to-end (PostgREST 200, browser DevTools
+  confirmed, gate evidence in `gate-evidence/slice-59.json`). Workstation Live path
+  unchanged and still supported. Slices 60–61 (Tier 2 scanner coverage, registry
+  publish) remain DECIDED. See
+  [ADR-0001](./adr/0001-monk-deployment-and-packaging.md) · [STATUS.md](./STATUS.md) ·
+  [runbook](./monk-mvl-runbook.md).
 - **Wave P (Git repo discover + fan-out, slices 62–64 ✅ on `main`):** GitHub
   browse URLs (`/tree/…`, `/blob/…`) normalize to cloneable repo root; host
   discover of skills **and** MCPs fans out to N separate Modal scans (scanners
