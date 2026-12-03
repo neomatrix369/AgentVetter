@@ -144,5 +144,12 @@
   "complexity_passed": true,
   "static_analysis": "ruff check sandbox: clean",
   "security_scan": "scripts/security-scan.sh exits 0 on 2026-12-03 on main c604b0c+ (4 scanners ran, 1 skipped, all passed; TruffleHog git-history 0 verified secrets).",
-  "branch_waiver": "Not needed: gate 3 is now measured on slice-owned files (GATE_CONTRACT.md, operator decision 2026-12-03). Supersedes the 2026-11-24 waiver."
+  "branch_waiver": "Not needed: gate 3 is now measured on slice-owned files (GATE_CONTRACT.md, operator decision 2026-12-03). Supersedes the 2026-11-24 waiver.",
+  "contract_shape_mechanical": "N/A in this repo: no contract-shape checker exists (src/des/cli/check_contract_shape_declarations.py absent). Tags use the @contract-shape: form (operator decision 2026-11-24). Proposed N/A, operator to confirm.",
+  "open_decisions_pending_operator": [
+    "contract-shape checker N/A (proposed)",
+    "free-text test anchors instead of the DISCUSS Elevator Pitch form (proposed waiver)",
+    "residual risks: JWE and non-eyJ headers unmasked; item names unmasked; no backfill of old raw-URL rows",
+    "Tessl data-handling terms (shelved)"
+  ]
 }
