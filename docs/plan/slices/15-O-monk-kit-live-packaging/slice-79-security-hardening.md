@@ -119,3 +119,4 @@
 - **JWT scanning** fails closed: no length cap; header and payload need one character, the signature may be empty. Scope is compact JWS starting `eyJ`; JWE and non-`eyJ` headers are accepted residual risk (DECISIONS 2026-12-03).
 - **Identifiers**: http(s) item identifiers lose userinfo and query/fragment before storage; `org/repo/path` identifiers are unchanged (DECISIONS 2026-12-03).
 - **GWT-62.5** is waived for live credentials (DECISIONS 2026-12-03).
+- **Scope of masking (2026-12-03):** GWT-62.6 covers judge and router outbound payloads and stored rows. It does NOT cover content sent to scanner-side LLM analyzers (Cisco `--use-llm`/`--use-aidefense`, MCP LLM analyzers; accepted 2026-12-03) or to the Tessl hosted calls, which are pending an operator decision (DECISIONS 2026-12-03).
