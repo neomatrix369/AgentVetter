@@ -120,6 +120,7 @@
     "ASCII-only secret matching: PARKED by operator for the next iteration (DECISIONS 2026-11-24).",
     "GWT-62.4 DevTools check: closed by operator on two browser runs (DECISIONS 2026-11-25)."
   ],
+  "jwt_cap": "Fail closed (operator 2026-12-03): JWT detection is a linear scanner in sandbox/redact.py and cli/src/evidenceVerify.js; no length cap; oversized header or signature is masked in full. Supersedes the 2026-11-24 residual-risk acceptance (DECISIONS 2026-12-03).",
   "test_budget": "Operator waiver 2026-12-03 (DECISIONS): the 8-12 budget is exceeded by design; boundary tests (empty input, Cloudflare 40-char bound, JWT 2048/2049 cap, idempotency, multi-secret, TypeError contract) and journey tests for GWT-62.1 and 62.2 through _safe_insert were added.",
   "test_diff_record": {
     "base": "c604b0c (main); changes committed on fix/slice-79-gate-closure in 3cbaa18 and af1fa7a",
