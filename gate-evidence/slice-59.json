@@ -1,0 +1,13 @@
+{
+  "provider": "hetzner",
+  "region": "nbg1",
+  "kit_git_sha": "744094c07ae2384743817ecacdcbaaa573eeed60",
+  "https_url_redacted": "https://<cluster-id>.runs.onmonk.io",
+  "postgrest_probe": "pass",
+  "modal_deploy": "pass",
+  "schema_pin": "agentvetter-bootstrap:v1.0.0",
+  "secrets_oracle": "process_attestation",
+  "adr_0001_status": "Accepted",
+  "verified_at": "2026-12-03T00:00:00Z",
+  "operator_runbook_path": "docs/monk-mvl-runbook.md"
+}

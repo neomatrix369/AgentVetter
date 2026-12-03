@@ -1,6 +1,6 @@
 # Monk MVL Deploy Runbook
 
-**Status**: draft — exercised on first real deploy (slice 59, in progress). Do not mark STATUS MVL VERIFIED until ADR-0001 is Accepted and all gate evidence is filled.
+**Status**: VERIFIED (operator, 2026-12-03) — exercised on first real deploy (slice 59). ADR-0001 Accepted; gate evidence in `gate-evidence/slice-59.json`.
 
 **Legend**:
 - 🤖 **Automatic** — Monk / the agent handles it, no operator action needed
