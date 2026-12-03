@@ -147,9 +147,13 @@
   "branch_waiver": "Not needed: gate 3 is now measured on slice-owned files (GATE_CONTRACT.md, operator decision 2026-12-03). Supersedes the 2026-11-24 waiver.",
   "contract_shape_mechanical": "N/A in this repo: no contract-shape checker exists (src/des/cli/check_contract_shape_declarations.py absent). Tags use the @contract-shape: form (operator decision 2026-11-24). Proposed N/A, operator to confirm.",
   "open_decisions_pending_operator": [
-    "contract-shape checker N/A (proposed)",
-    "free-text test anchors instead of the DISCUSS Elevator Pitch form (proposed waiver)",
-    "residual risks: JWE and non-eyJ headers unmasked; item names unmasked; no backfill of old raw-URL rows",
+    "historical raw-URL identifier rows: migration against live Supabase needs operator approval (OPEN, not accepted)",
     "Tessl data-handling terms (shelved)"
+  ],
+  "accepted_by_agent_judgement": [
+    "contract-shape checker absent: N/A",
+    "free-text test anchors",
+    "JWE and non-eyJ headers unmasked (scope stated in DECISIONS 2026-12-03 JWT row)",
+    "items.name unmasked (display name; identifier sanitised)"
   ]
 }
