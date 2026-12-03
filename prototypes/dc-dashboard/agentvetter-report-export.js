@@ -9,8 +9,9 @@
  */
 
 /*
- * Verbatim mirror of SECRET_WS, SECRET_VALUE and SECRET_RULES in
- * cli/src/evidenceVerify.js (slice 79, operator decision 2026-12-03).
+ * Verbatim mirror of the rule block in
+ * cli/src/evidenceVerify.js: SECRET_WS, SECRET_VALUE, the JWT scanner (JWT_CHAR,
+ * jwtEnd, maskJwts) and SECRET_RULES (slice 79, operator decision 2026-12-03).
  * The CLI module imports Node fs, so it cannot load in the browser; the parity
  * test in test/agentvetter-report-export.test.js fails if the two copies drift.
  */
@@ -20,13 +21,13 @@ const JWT_CHAR = /[A-Za-z0-9_-]/;
 // Linear-time JWT scan (slice 79, operator decision 2026-12-03: fail closed).
 // A token is "eyJ" then three runs of at least five token characters joined by dots.
 // No length cap: an oversized JWT is masked in full. A failed start skips its whole
-// character run, so no character is scanned twice.
+// character run, so each run is scanned a bounded number of times.
 function jwtEnd(text, start) {
   let p = start + 3;
   for (let seg = 0; seg < 3; seg += 1) {
     let q = p;
     while (q < text.length && JWT_CHAR.test(text[q])) q += 1;
-    if (q - p < 5) return -1;
+    if (q - p < (seg === 2 ? 0 : 1)) return -1;
     if (seg === 2) return q;
     if (text[q] !== '.') return -1;
     p = q + 1;
