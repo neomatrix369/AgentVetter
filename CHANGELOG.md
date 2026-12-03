@@ -39,7 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   guide (Phase 0–5) covering account setup, Tier 1 secrets, cluster provisioning,
   bootstrap, verification, governance, and teardown; includes abort/retry/cleanup and
   credential location quick-reference. VERIFIED evidence gated on ADR-0001 Accepted
-  + browser DevTools check.
+  and browser DevTools check.
 - Monk Kit deployment diagrams (`docs/ARCHITECTURE.md`, PR #226, slice 59): seven new
   Mermaid diagrams — C4 L1 Context (Monk variant), C4 L2 Cluster Containers, Cluster
   Startup DAG (READY_MARKER edges), Bootstrap Orchestration sequence, Deployment
