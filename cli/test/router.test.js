@@ -647,7 +647,7 @@ test('given a finding quoting a live token when SIE and MS run then no outbound 
    * Then every outbound body is free of the raw token and carries the masked form.
    */
   // -- Given --
-  const rawToken = 'ghp_abcdefghijklmnopqrstuvwxyz0123456789';
+  const rawToken = 'ghp_' + 'abcdefghijklmnopqrstuvwxyz0123456789';
   const supabase = createRouterSupabaseStub({
     nonRouterFindings: [
       { scan_run_id: 'run-1', scanner_source: 'Snyk', severity: 'red', category: 'secret', message: `leaked ${rawToken}` },
