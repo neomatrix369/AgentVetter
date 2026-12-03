@@ -431,6 +431,8 @@ test('slice 79: judge text is stored with secret-looking values masked', async (
   /**
    * Scenario: a judge that quotes a scanned token must not store the raw token.
    * Slice: 79 — judge output masking (CHANGELOG: stored evidence is always masked).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Stored evidence never carries raw secret-looking values
    *
    * Given judges whose reasons quote a GitHub-style token,
    * When the panel run is persisted,
@@ -460,6 +462,8 @@ test('slice 79: every judge text field is masked in stored rows and outbound pro
   /**
    * Scenario: a token in the finding message, analysis, a judge error and a final reason never leaves unmasked.
    * Slice: 79 — GWT-62.6 (judge text masking).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Stored evidence never carries raw secret-looking values
    *
    * Given a candidate and judge errors that all quote a GitHub-style token,
    * When the panel runs and persists,
@@ -498,5 +502,7 @@ test('slice 79: every judge text field is masked in stored rows and outbound pro
     // -- Then --
     assert.equal(outbound.some((text) => text.includes(token)), false, 'outbound prompts must be masked');
     assert.equal(JSON.stringify(supabase.inserted).includes(token), false, 'stored rows must be masked');
+    // GWT-62.6: file_path and location are paths, not scanned text, so they stay unmasked in outbound prompts.
+    assert.ok(outbound.some((text) => text.includes(CANDIDATE.evidence.file_path)), 'file_path must stay unmasked in outbound prompts');
   });
 });

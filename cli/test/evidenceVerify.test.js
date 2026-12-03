@@ -580,8 +580,9 @@ test('given shapes outside the rules when maskSecrets then the text is unchanged
 
 test('given tokens glued to text or joined by an underscore when maskSecrets then each token is masked', () => {
   /**
-   * Scenario: GitHub, live-key and AWS tokens attached to a word, with or without an underscore, are still masked.
-   * Slice: 79 security hardening (GWT-62.3, underscore boundary).
+   * Scenario: GitHub, live-key and AWS tokens attached to a word, with or without an underscore, are still masked;
+   * JWTs and DB URIs glued to a word are masked too.
+   * Slice: 79 security hardening (GWT-62.1, 62.2, 62.3 — underscore and glued boundaries).
    * @contract-shape:pure-function
    * Outcome anchor: Stored evidence never carries raw secret-looking values
    *
