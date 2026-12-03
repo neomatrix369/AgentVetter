@@ -621,3 +621,17 @@ def test_given_eyj_prose_without_jwt_shape_when_redacted_then_unchanged() -> Non
     """
     ### Given / When / Then
     assert redact.redact_secrets("eyJ.x.y") == "eyJ.x.y"
+
+
+def test_given_jwt_of_64_kib_when_redacted_then_masked_in_full() -> None:
+    """Scenario: a 64 KiB JWT segment is still masked in full (no hidden length cap).
+
+    Slice: 79 fail-closed decision (operator 2026-12-03). Pins the absence of any cap far above 2 KB.
+    @contract-shape:pure-function
+    Outcome anchor: Stored evidence never carries raw secret-looking values
+    """
+    ### Given
+    token = "eyJ" + "a" * 65536 + ".abcde.fghij"
+
+    ### When / Then
+    assert redact.redact_secrets("x " + token + " y") == "x [REDACTED] y"

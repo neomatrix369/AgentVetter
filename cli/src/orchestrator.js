@@ -69,27 +69,27 @@ async function findLatestByIdentifier(supabase, identifier) {
 }
 
 // URL identifiers can carry userinfo or query-string secrets, and the items table is anon-readable.
-// Trusted rule: userinfo exists only when its "@" comes before the first "/", "?" or "#". Then the
-// userinfo is cut at that "@" and the query/fragment is dropped. Any "@" after those delimiters is
-// ambiguous (userinfo or path?), so the identifier is stored as a stable hash of the raw value: no
-// secret text is stored, and distinct targets still get distinct keys. Non-URL identifiers
+// Any "scheme://" identifier is treated as a URL. Stored as scheme + host + path only when it has no
+// query or fragment and its userinfo is unambiguous (the "@" comes before the first "/"). Anything else
+// (a query or fragment, or an "@" after the authority) is stored as a stable SHA-256 prefix of the raw
+// value: no secret text is stored, and distinct targets stay distinct. Non-URL identifiers
 // (org/repo/path) are unchanged.
 export function storableIdentifier(raw) {
   const value = String(raw ?? '');
   const trimmed = value.trim();
-  const match = trimmed.match(/^(https?:\/\/)([\s\S]*)$/i);
-  if (!match) return value;
-  const [, scheme, rest] = match;
-  const firstDelimiter = rest.search(/[/?#]/);
+  const sep = trimmed.indexOf('://');
+  if (sep === -1 || !/^[a-z][a-z0-9+.-]*$/i.test(trimmed.slice(0, sep))) return value;
+  const scheme = trimmed.slice(0, sep + 3);
+  const rest = trimmed.slice(sep + 3);
+  const hashed = () => 'url-redacted:' + createHash('sha256').update(trimmed).digest('hex').slice(0, 32);
+  if (/[?#]/.test(rest)) return hashed();
+  const firstDelimiter = rest.search(/\//);
   const at = rest.lastIndexOf('@');
-  if (at !== -1 && (firstDelimiter === -1 || at > firstDelimiter)) {
-    return 'url-redacted:' + createHash('sha256').update(trimmed).digest('hex').slice(0, 32);
-  }
-  const withoutUserinfo = at === -1 ? rest : rest.slice(at + 1);
-  return scheme + withoutUserinfo.replace(/[?#][\s\S]*$/, '');
+  if (at !== -1 && (firstDelimiter === -1 || at > firstDelimiter)) return hashed();
+  return scheme + (at === -1 ? rest : rest.slice(at + 1));
 }
 
-async function upsertItem(supabase, target) {
+export async function upsertItem(supabase, target) {
   const identifier = storableIdentifier(target.identifier || normalizeIdentifier(target.target));
   const name = itemNameFor(target, identifier);
   const contentHash = await contentHashFor(target, identifier);
