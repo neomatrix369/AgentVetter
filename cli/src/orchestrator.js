@@ -82,7 +82,11 @@ export function storableIdentifier(raw) {
   const trimmed = value.trim();
   const hashed = () => 'url-redacted:' + createHash('sha256').update(trimmed).digest('hex').slice(0, 32);
   const match = trimmed.match(URL_PREFIX);
-  if (!match) return EMBEDDED_URL.test(trimmed) ? hashed() : value;
+  if (!match) {
+    // scheme:... with an @ and no slashes (ssh:git:token@host) is still userinfo-shaped: fail closed.
+    const schemeLike = /^[a-z][a-z0-9+.-]*:/i.test(trimmed) && trimmed.includes('@');
+    return EMBEDDED_URL.test(trimmed) || schemeLike ? hashed() : value;
+  }
   const scheme = (match[1] || match[2]) + '://';
   const rest = match[3];
   if (/[?#]/.test(rest)) return hashed();

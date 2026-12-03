@@ -529,7 +529,9 @@ def test_given_jwt_segment_at_test_input_size_when_redacted_then_masked() -> Non
     ],
     ids=["header-over-size", "signature-over-size"],
 )
-def test_given_jwt_segment_over_test_input_size_when_redacted_then_masked_in_full(token: str) -> None:
+def test_given_jwt_segment_over_test_input_size_when_redacted_then_masked_in_full(
+    token: str,
+) -> None:
     """Scenario: a JWT with an oversized segment is masked in full, never partly.
 
     Slice: 79 fail-closed decision (operator 2026-12-03). This replaces the 2026-11-24
@@ -601,7 +603,9 @@ def test_given_non_string_when_redacted_then_type_error_is_raised() -> None:
     ],
     ids=["short-payload-signed", "unsigned-empty-signature", "one-char-payload"],
 )
-def test_given_jwt_with_one_char_segment_when_redacted_then_masked(text: str, expected: str) -> None:
+def test_given_jwt_with_one_char_segment_when_redacted_then_masked(
+    text: str, expected: str
+) -> None:
     """Scenario: a JWT with a one-character payload or empty signature is replaced exactly.
 
     Slice: 79 fail-closed decision, segment minimum lowered to 1 (operator 2026-12-03).

@@ -193,18 +193,20 @@ test('given malformed scheme separators with userinfo when stored then no creden
   }
 });
 
-test('given npm-style and scoped identifiers when stored then they are unchanged', () => {
+test('given scoped identifiers and scheme-like text with @ when stored then the scoped name is unchanged and the scheme form is hashed', () => {
   /**
-   * Scenario: identifiers that merely contain a colon or @ are not treated as URLs.
-   * Slice: 79 — identifier sanitising (dedupe compatibility).
+   * Scenario: @scope/pkg stays as-is; a scheme-like identifier with @ is userinfo-shaped and hashed.
+   * Slice: 79 — identifier sanitising (fail closed on scheme:…@ without slashes, review 2026-12-03).
    * @contract-shape:bounded-change
    * Outcome anchor: Stored evidence never carries raw secret-looking values
    *
-   * Given npm:pkg@1.0 and @scope/pkg,
+   * Given @scope/pkg, and ssh:git:token@host (no slashes after the scheme),
    * When storableIdentifier runs,
-   * Then both are returned unchanged.
+   * Then @scope/pkg is unchanged and the ssh form is a hash without the token.
    */
   // -- Given / When / Then --
-  assert.equal(storableIdentifier('npm:pkg@1.0'), 'npm:pkg@1.0');
   assert.equal(storableIdentifier('@scope/pkg'), '@scope/pkg');
+  const stored = storableIdentifier('ssh:git:ghp_secret@github.com/o/r');
+  assert.match(stored, /^url-redacted:[0-9a-f]{32}$/);
+  assert.equal(stored.includes('ghp_secret'), false);
 });
