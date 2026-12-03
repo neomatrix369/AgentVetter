@@ -103,7 +103,12 @@ _SECRET_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
 
 
 def redact_secrets(text: str) -> str:
-    """Return *text* with secret-looking values replaced by placeholders."""
+    """Return *text* with secret-looking values replaced by placeholders.
+
+    Raises TypeError for non-string input (operator decision, 2026-12-03).
+    """
+    if not isinstance(text, str):
+        raise TypeError(f"redact_secrets expects str, got {type(text).__name__}")
     out = text
     for pattern, replacement in _SECRET_RULES:
         out = pattern.sub(replacement, out)

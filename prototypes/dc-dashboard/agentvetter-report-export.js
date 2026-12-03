@@ -8,18 +8,28 @@
  *   PARALLEL-RATIONALE: SLICE-71-CONTRACT assigns Stream B exclusive ownership
  */
 
-/** Mirror cli/src/evidenceVerify.js SECRET_RULES (Bearer, sk-/api keys). */
-const SECRET_RULES = Object.freeze([
-  Object.freeze({ re: /Bearer\s+\S+/gi, to: 'Bearer [REDACTED]' }),
-  Object.freeze({
-    re: /\b(sk-|sk-ant-|ospy_|tsi_|dashscope)[A-Za-z0-9_-]{8,}\b/gi,
-    to: '[REDACTED_KEY]',
-  }),
-  Object.freeze({
-    re: /api[_-]?key["']?\s*[:=]\s*["']?[^"'&\s]+/gi,
-    to: 'api_key=[REDACTED]',
-  }),
-]);
+/*
+ * Verbatim mirror of SECRET_WS, SECRET_VALUE and SECRET_RULES in
+ * cli/src/evidenceVerify.js (slice 79, operator decision 2026-12-03).
+ * The CLI module imports Node fs, so it cannot load in the browser; the parity
+ * test in test/agentvetter-report-export.test.js fails if the two copies drift.
+ */
+const SECRET_WS = String.raw`\t\n\v\f\r \x1c-\x1f\x85   -     　​⁠﻿`;
+const SECRET_VALUE = String.raw`(?:"[^"]*"|'[^']*'|["'][^\n]*|[^"'&${SECRET_WS}]+)`;
+const SECRET_RULES = [
+  { re: new RegExp(String.raw`Bearer[${SECRET_WS}]+[^${SECRET_WS}]+`, 'gi'), to: 'Bearer [REDACTED]' },
+  { re: /(?<![A-Za-z0-9])(sk-|sk-ant-|ospy_|tsi_|dashscope)[A-Za-z0-9_-]{8,}(?![A-Za-z0-9])/gi, to: '[REDACTED_KEY]' },
+  { re: new RegExp(String.raw`api[_-]?key["']?[${SECRET_WS}]*[:=][${SECRET_WS}]*${SECRET_VALUE}`, 'gi'), to: 'api_key=[REDACTED]' },
+  { re: /gh[pousr]_[A-Za-z0-9]{20,}(?![A-Za-z0-9])/g, to: '[REDACTED_TOKEN]' },
+  { re: /github_pat_[A-Za-z0-9_]{20,}(?![A-Za-z0-9])/g, to: '[REDACTED_TOKEN]' },
+  { re: /AKIA[0-9A-Z]{16}(?![A-Za-z0-9])/g, to: '[REDACTED_TOKEN]' },
+  { re: /(?<![A-Za-z0-9])(sk|rk)[_-](live|test)[_-][A-Za-z0-9]{8,}(?![A-Za-z0-9])/gi, to: '[REDACTED_KEY]' },
+  { re: new RegExp(String.raw`password["']?[${SECRET_WS}]*[:=][${SECRET_WS}]*${SECRET_VALUE}`, 'gi'), to: 'password=[REDACTED]' },
+  { re: /eyJ[A-Za-z0-9_-]{5,2048}\.[A-Za-z0-9_-]{5,2048}\.[A-Za-z0-9_-]{5,2048}/g, to: '[REDACTED]' },
+  { re: new RegExp(String.raw`(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?)(?:\+[A-Za-z0-9_]+)?:\/\/[^${SECRET_WS}'"<>]+`, 'gi'), to: '[REDACTED]' },
+  { re: new RegExp(String.raw`(?:FlyV1[${SECRET_WS}]+)?(?:fo1|fm2)_[A-Za-z0-9_-]{16,}(?![A-Za-z0-9])|cf(?:ut|at|k)_[A-Za-z0-9]{40,}(?![A-Za-z0-9])`, 'g'), to: '[REDACTED]' },
+  { re: new RegExp(String.raw`(?<![A-Za-z0-9])netlify[_-]?(?:auth[_-]?)?token["']?[${SECRET_WS}]*[:=][${SECRET_WS}]*${SECRET_VALUE}`, 'gi'), to: 'netlify_token=[REDACTED]' },
+];
 
 /**
  * @param {unknown} text

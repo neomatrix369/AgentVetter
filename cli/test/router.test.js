@@ -634,6 +634,59 @@ test('given real callMsArbitration path when SIE escalates then MS arbitration f
   assert.ok(decision, 'routing_decision finding inserted via real MS arbitration path');
 });
 
+test('given a finding quoting a live token when SIE and MS run then no outbound body carries the raw token', async () => {
+  /**
+   * Scenario: outbound model payloads are masked before they leave the machine (GWT-62.6).
+   * Slice: 79 — router.js sieUserContent / callMsArbitration use maskedJson.
+   *
+   * Given a Snyk finding whose message quotes a GitHub token,
+   *   and fetch that records every request body and escalates to arbitration,
+   * When runRoute runs with the real SIE and MS callers,
+   * Then every outbound body is free of the raw token and carries the masked form.
+   */
+  // -- Given --
+  const rawToken = 'ghp_abcdefghijklmnopqrstuvwxyz0123456789';
+  const supabase = createRouterSupabaseStub({
+    nonRouterFindings: [
+      { scan_run_id: 'run-1', scanner_source: 'Snyk', severity: 'red', category: 'secret', message: `leaked ${rawToken}` },
+      { scan_run_id: 'run-1', scanner_source: 'Cisco', severity: 'green', category: 'vuln', message: 'clean' },
+    ],
+    scanners: [
+      { scanner_source: 'Snyk', status: 'completed' },
+      { scanner_source: 'Cisco', status: 'completed' },
+    ],
+  });
+  const originalFetch = globalThis.fetch;
+  const bodies = [];
+  let callCount = 0;
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(init.body);
+    callCount += 1;
+    const content = callCount === 1
+      ? '{"escalate": true, "low_confidence": false, "reasoning": "conflicting scanners"}'
+      : '{"final_severity": "amber", "reasoning": "masked review"}';
+    return { ok: true, async json() { return { choices: [{ message: { content } }] }; } };
+  };
+
+  // -- When --
+  try {
+    await withRouterEnv(() => runRoute('batch-1', {
+      getSupabaseFn: () => supabase,
+      callSieFn: undefined,
+      callMsArbitrationFn: undefined,
+    }));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  // -- Then --
+  assert.ok(bodies.length >= 2, 'SIE and MS arbitration both sent a request');
+  for (const body of bodies) {
+    assert.ok(!body.includes(rawToken), 'raw token must not appear in outbound body');
+  }
+  assert.ok(bodies.some((b) => b.includes('[REDACTED_TOKEN]') || b.includes('REDACTED')), 'masked placeholder present in outbound body');
+});
+
 test('given real callMsTriage path when SIE escalates empty findings then MS triage fetch is executed', async () => {
   /**
    * Scenario: callMsTriage executes via the real HTTP path, not an injected fn.

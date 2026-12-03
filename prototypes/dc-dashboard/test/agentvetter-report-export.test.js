@@ -146,3 +146,54 @@ test('GWT-71.2 given payload when serializeReportJson and Markdown then non-empt
   assert.match(md, /discovered/i);
   assert.doesNotMatch(md, /sk-ant-abcdefghijklmnopqrstuv/, 'Markdown must keep secrets masked');
 });
+
+// Parity with the CLI rule owner (slice 79, operator decision 2026-12-03).
+// Both copies must mask the same inputs identically; a drift fails here.
+import { maskSecrets as cliMaskSecrets } from '../../../cli/src/evidenceVerify.js';
+
+const PARITY_CORPUS = [
+  SECRET_SNIPPET,
+  API_KEY_LINE,
+  'ghp_' + 'a'.repeat(36),
+  'AKIA' + 'A'.repeat(16),
+  'password=' + 'hunter2value',
+  'eyJ' + 'a'.repeat(20) + '.abcdefgh.ijklmnop',
+  'postgresql://u:p@h/x',
+  'FlyV1 fm2_' + 'a'.repeat(20),
+  'cfut_' + 'a1B2c3D4e5F6g7H8i9J0' + 'a1B2c3D4e5F6g7H8i9J0',
+  'netlify_token=' + 'abcdefghijklmnop',
+  'rk_test_' + 'abcdefgh1234',
+  'nothing secret here',
+];
+
+test('given shared corpus when dashboard and CLI maskSecrets run then outputs are identical', () => {
+  /**
+   * Scenario: the dashboard mirror and the CLI rule owner mask every corpus entry the same way.
+   * Slice: 79 — dashboard export mirror parity (operator decision 2026-12-03).
+   * @contract-shape:pure-function
+   * Outcome anchor: Exported reports never carry raw secret-looking values
+   *
+   * Given the shared corpus,
+   * When each entry runs through both maskSecrets copies,
+   * Then the outputs are equal.
+   */
+  for (const input of PARITY_CORPUS) {
+    assert.equal(maskSecrets(input).text, cliMaskSecrets(input).text, input);
+  }
+});
+
+test('given secret corpus entries when maskSecrets runs then each one is changed', () => {
+  /**
+   * Scenario: every secret entry in the corpus is actually masked, so the parity test is not vacuous.
+   * Slice: 79 — dashboard export mirror parity.
+   * @contract-shape:pure-function
+   * Outcome anchor: Exported reports never carry raw secret-looking values
+   *
+   * Given the corpus minus the negative control,
+   * When maskSecrets runs,
+   * Then each output differs from its input.
+   */
+  for (const input of PARITY_CORPUS.slice(0, -1)) {
+    assert.notEqual(maskSecrets(input).text, input, input);
+  }
+});
