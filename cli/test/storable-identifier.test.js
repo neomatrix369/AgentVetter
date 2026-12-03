@@ -49,3 +49,48 @@ test('given a repo-style identifier when stored then it is unchanged so dedupe k
   // -- Given / When / Then --
   assert.equal(storableIdentifier('org/repo/skills/a.md'), 'org/repo/skills/a.md');
 });
+
+test('given a query that spans a line break when stored then the whole query is removed', () => {
+  /**
+   * Scenario: a newline cannot hide a query-string secret from the strip.
+   * Slice: 79 — identifier sanitising (fail closed on line breaks).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Stored evidence never carries raw secret-looking values
+   *
+   * Given an https identifier whose query contains a newline before a token,
+   * When storableIdentifier runs,
+   * Then nothing after the '?' remains.
+   */
+  // -- Given / When / Then --
+  assert.equal(storableIdentifier('https://h/p?tok=x\ny'), 'https://h/p');
+});
+
+test('given userinfo containing a second @ when stored then no part of it remains', () => {
+  /**
+   * Scenario: the userinfo strip runs to the last @ in the authority.
+   * Slice: 79 — identifier sanitising (fail closed on multiple @).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Stored evidence never carries raw secret-looking values
+   *
+   * Given an https identifier with two @ signs before the host,
+   * When storableIdentifier runs,
+   * Then only the host and path remain.
+   */
+  // -- Given / When / Then --
+  assert.equal(storableIdentifier('https://a@b@host/x'), 'https://host/x');
+});
+
+test('given a slash inside the userinfo when stored then the userinfo is still removed', () => {
+  /**
+   * Scenario: an unencoded slash in the userinfo cannot hide credentials from the strip.
+   * Slice: 79 — identifier sanitising (fail closed on slash in userinfo).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Stored evidence never carries raw secret-looking values
+   *
+   * Given an https identifier whose userinfo contains a slash before the real @,
+   * When storableIdentifier runs,
+   * Then the credentials are removed and the host and path remain.
+   */
+  // -- Given / When / Then --
+  assert.equal(storableIdentifier('https://user:pa/ss@host/x'), 'https://host/x');
+});

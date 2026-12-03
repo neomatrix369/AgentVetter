@@ -73,7 +73,7 @@ async function findLatestByIdentifier(supabase, identifier) {
 export function storableIdentifier(raw) {
   const value = String(raw ?? '');
   if (!/^https?:\/\//i.test(value)) return value;
-  return value.replace(/^(https?:\/\/)[^/@]*@/i, '$1').replace(/[?#].*$/, '');
+  return value.replace(/^(https?:\/\/)[^?#]*@/i, '$1').replace(/[?#][\s\S]*$/, '');
 }
 
 async function upsertItem(supabase, target) {
