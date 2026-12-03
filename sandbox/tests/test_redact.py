@@ -593,19 +593,23 @@ def test_given_non_string_when_redacted_then_type_error_is_raised() -> None:
 
 
 @pytest.mark.parametrize(
-    "text",
-    ["eyJhbGciOiJIUzI1NiJ9.e30.c2ln", "x eyJhbGciOiJub25lIn0.e30. y", "eyJhbGciOiJIUzI1NiJ9.x.c2ln"],
+    ("text", "expected"),
+    [
+        ("eyJhbGciOiJIUzI1NiJ9.e30.c2ln", "[REDACTED]"),
+        ("x eyJhbGciOiJub25lIn0.e30. y", "x [REDACTED] y"),
+        ("eyJhbGciOiJIUzI1NiJ9.x.c2ln", "[REDACTED]"),
+    ],
     ids=["short-payload-signed", "unsigned-empty-signature", "one-char-payload"],
 )
-def test_given_jwt_with_one_char_segment_when_redacted_then_masked(text: str) -> None:
-    """Scenario: a JWT with a one-character payload or empty-claims segment is still masked.
+def test_given_jwt_with_one_char_segment_when_redacted_then_masked(text: str, expected: str) -> None:
+    """Scenario: a JWT with a one-character payload or empty signature is replaced exactly.
 
     Slice: 79 fail-closed decision, segment minimum lowered to 1 (operator 2026-12-03).
     @contract-shape:pure-function
     Outcome anchor: Stored evidence never carries raw secret-looking values
     """
     ### Given / When / Then
-    assert "eyJ" not in redact.redact_secrets(text)
+    assert redact.redact_secrets(text) == expected
 
 
 def test_given_eyj_prose_without_jwt_shape_when_redacted_then_unchanged() -> None:
