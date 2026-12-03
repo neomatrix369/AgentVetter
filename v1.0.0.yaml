@@ -2,6 +2,9 @@ namespace: agentvetter
 
 # Immutable v1.0.0 definitions. Prefer inheriting these from latest.yaml rather
 # than editing this file in place after publication.
+# Breaking changes go to v2.0.0 in a separate file; never edit deployed v1 definitions in place.
+# bootstrap-v1 is a one-shot deployment orchestrator with intentional side effects (Supabase
+# project create, schema apply, Modal app deploy). Side effects are idempotent; redeploy is safe.
 
 supabase-v1:
   defines: supabase/project

@@ -31,10 +31,12 @@
 | 7. Inject Tier 2/3 placeholder secrets (23 scanner / LLM / AI-defense keys) | Monk agent (MCP) | 🤖 Automatic |
 
 **Tier 1 secrets** (enter in Monk dashboard only):
-- `supabase-api-token` — Supabase Personal Access Token
+- `supabase-api-token` — Supabase Personal Access Token (**must have database read+write AND migrations read+write scopes**; a read-only or migrations-only token returns HTTP 403 during schema apply)
 - `supabase-organization-id` — Supabase Org ID
 - `modal-token-id` — Modal API token ID
 - `modal-token-secret` — Modal API token secret
+
+> **Tier 2/3 secrets (step 7)**: if Tier 2/3 scanner keys are absent, those scanner engines are silently skipped at scan time — not at deploy time. The deploy succeeds with Tier 1 alone. After deploy, check STATUS.md to know which scanners are unconfigured.
 
 ---
 
@@ -58,7 +60,7 @@
 | 12. Restore & wait for `ACTIVE_HEALTHY` (free-tier projects auto-pause; up to 5 min) | Monk Kit bootstrap | 🤖 Automatic |
 | 13. Apply DB schema (`db/schema.sql`) via Management API, with retry for read-only window | Monk Kit bootstrap | 🤖 Automatic |
 | 14. PostgREST readiness probe (`/rest/v1/items?select=id&limit=1` → 200) | Monk Kit bootstrap | 🤖 Automatic |
-| 15. Deploy Modal scanner app via baked `setup-modal.sh` | Monk Kit bootstrap → Modal CLI | 🤖 Automatic |
+| 15. Deploy Modal scanner app via baked `setup-modal.sh` (**hard failure** — bootstrap fails if Modal deploy exits non-zero; a deploy without Modal is not MVL-complete) | Monk Kit bootstrap → Modal CLI | 🤖 Automatic |
 | 16. Start dashboard (nginx:1.27-alpine) and assign HTTPS URL | Monk | 🤖 Automatic |
 
 > **If bootstrap shows crashloop or `failed`**: read the last 30 log lines from the Monk dashboard before retrying.

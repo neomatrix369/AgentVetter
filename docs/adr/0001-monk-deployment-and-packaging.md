@@ -169,6 +169,23 @@ plan itself. Those belong in follow-up slices under `docs/plan`.
   accepted; they should stay invisible to the intended user path above.
 - Flavoring non-Supabase databases is deferred until the application boundary
   allows it.
+- **Supabase Personal Access Token scope requirement**: the bootstrap applies
+  DDL via the Supabase Management API (`/rest/v1/projects/{ref}/database/query`)
+  and restores projects (`/rest/v1/projects/{ref}/restore`). The PAT therefore
+  needs **database read + write** and **migrations read + write** scopes at
+  minimum. A read-only or migrations-scoped token returns HTTP 403 during schema
+  apply with no further explanation. When in doubt, enable all scopes. See
+  [runbook Phase 0](../monk-mvl-runbook.md) for the step-by-step credential
+  setup.
+- **Modal setup failure handling**: Modal deploy in bootstrap-v1 is a hard
+  requirement for Tier 1 MVL. If `setup-modal.sh` exits non-zero the bootstrap
+  fails. A deploy without Modal is not a valid MVL-complete instance; redeploy
+  with valid Modal credentials.
+- **Tier 2/3 scanner secrets are optional and silent**: missing Tier 2/3 keys
+  cause those scanner engines to be skipped at scan time — not at deploy time.
+  The deploy succeeds with Tier 1 alone. Operators should check which scanners
+  are unconfigured after deploy (see STATUS.md honesty row). Consider adding
+  Modal entrypoint logging for unconfigured scanners in a follow-up slice.
 
 ## Alternatives considered
 
