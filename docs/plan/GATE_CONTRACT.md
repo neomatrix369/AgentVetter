@@ -55,6 +55,14 @@ Open Must/Should slices must meet this bar before execution starts. Strengthenin
 - Waivers do **not** delete the check; they document non-compliance for audit.
 - Prefer 📦 DEFER or 🔴 BLOCK the slice over silent skips.
 
+### Scoped coverage (slice-owned files)
+
+- A slice's coverage gates are measured on the **files the slice owns** (listed in its stub under `Files:`), not on the whole package.
+- Repo-wide numbers are still recorded in the gate evidence for context, but they do not gate the slice.
+- Gate evidence records `branch_scope` (the slice-owned file list) alongside `branch_pct`.
+- Pre-existing repo-wide shortfalls outside the slice's files are not a waiver: they are a separate backlog item.
+- Decided by the operator on 2026-12-03 (slice 79, gate 3): scope branch coverage to slice-owned files.
+
 ## Gate-evidence minimum schema
 
 ```json

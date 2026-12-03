@@ -124,13 +124,14 @@
   "spec_path": "docs/plan/slices/15-O-monk-kit-live-packaging/slice-79-security-hardening.md",
   "coverage_pct": 95.5,
   "coverage_target": 95,
-  "branch_pct": 92.4,
+  "branch_pct": 100.0,
   "branch_target": 95,
-  "branch_scope_note": "Repository-wide sandbox branch coverage (756/818). sandbox/redact.py itself is 100% line and branch (6/6). The shortfall is outside slice 79's files.",
+  "branch_scope": ["sandbox/redact.py"],
+  "branch_scope_note": "Scoped per GATE_CONTRACT.md 'Scoped coverage' (operator decision 2026-12-03). sandbox/redact.py: 6/6 branches, 19/19 lines (pytest sandbox/tests --cov=sandbox --cov-branch). Repo-wide sandbox branch coverage is 95.6% line-and-branch run (818 branches, 59 partial), recorded for context only; it does not gate this slice.",
   "complexity_tool": "xenon",
   "complexity_grade": "A",
   "complexity_passed": true,
   "static_analysis": "ruff check sandbox: clean",
-  "security_scan": "scripts/security-scan.sh exits 0: Semgrep, OSV and Trivy pass; TruffleHog --only-verified re-run is clean (DECISIONS 2026-11-24).",
-  "branch_waiver": "Operator-approved waiver of gate 3 for slice 79; repo-wide branch coverage 92.42% is pre-existing on main (DECISIONS 2026-11-24)."
+  "security_scan": "scripts/security-scan.sh exits 0 on 2026-12-03 on main c604b0c+ (4 scanners ran, 1 skipped, all passed; TruffleHog git-history 0 verified secrets).",
+  "branch_waiver": "Not needed: gate 3 is now measured on slice-owned files (GATE_CONTRACT.md, operator decision 2026-12-03). Supersedes the 2026-11-24 waiver."
 }
