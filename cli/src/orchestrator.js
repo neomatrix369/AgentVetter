@@ -67,8 +67,17 @@ async function findLatestByIdentifier(supabase, identifier) {
   return Array.isArray(data) ? data[0] : null;
 }
 
+// URL identifiers can carry userinfo or query-string secrets, and the items table is anon-readable.
+// Strip userinfo and the query/fragment, fail closed even when the URL is malformed. Non-URL identifiers
+// (org/repo/path) are unchanged, so existing dedupe keys still match.
+export function storableIdentifier(raw) {
+  const value = String(raw ?? '');
+  if (!/^https?:\/\//i.test(value)) return value;
+  return value.replace(/^(https?:\/\/)[^/@]*@/i, '$1').replace(/[?#].*$/, '');
+}
+
 async function upsertItem(supabase, target) {
-  const identifier = target.identifier || normalizeIdentifier(target.target);
+  const identifier = storableIdentifier(target.identifier || normalizeIdentifier(target.target));
   const name = itemNameFor(target, identifier);
   const contentHash = await contentHashFor(target, identifier);
   // A placeholder hash marks an item that has never completed a scan: never a cache hit.
