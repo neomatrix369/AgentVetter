@@ -9,7 +9,7 @@ name: Nightly
 #   - CodeQL deep SAST
 #   - Gitleaks full history
 #   - Trivy full filesystem
-#   - Prototype dashboard tests (also a PR gate since 2026-12-03, slice 79; nightly keeps the full run)
+# Prototype dashboard tests also run as a PR gate since 2026-12-03 (slice 79); nightly keeps the full run.
 # Still includes Light T4: cov snapshots · complexity · TruffleHog full · dep audit
 #
 # Sibling T4 cadences (do not fold into this workflow):
