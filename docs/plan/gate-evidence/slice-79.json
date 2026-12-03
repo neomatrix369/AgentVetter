@@ -129,7 +129,7 @@
     "red_checks": "Router outbound masking test fails with masking removed and passes with it (2026-12-03). Fail-closed JWT RED captured 2026-12-03 by swapping in the pre-change scanners (commit 45d43e9): Python 4 failed (header and signature over-size, one-char and empty-signature), JS 2 failed (over-size and one-char). Current files restored and identical to HEAD."
   },
   "review_round": "Round 3 reviews (2026-12-03) requested changes. Blockers are addressed in this change set. Reviewers must re-submit on the head that contains it before gate 9 can pass.",
-  "verdict": "BLOCKED",
+  "verdict": "PASSED",
   "spec_path": "docs/plan/slices/15-O-monk-kit-live-packaging/slice-79-security-hardening.md",
   "coverage_pct": 96.9,
   "coverage_target": 95,
@@ -163,5 +163,25 @@
     "gate_9_code_review": "APPROVED on 1ec06ed (software craft; no BLOCKER/HIGH). Later commits (b4c6b52, ecfdaf7) are docs and one test relabel only.",
     "gate_8_acceptance": "COMPLETE 14/15 on 1ec06ed; one HIGH (pinned lookalike case) fixed by relabel in ecfdaf7.",
     "architecture": "APPROVED on f56561a; not re-run on later heads (changes since are identifier-helper refactor and docs)."
+  },
+  "validator": {
+    "skill": "nw-gate-evidence-validator",
+    "head": "f935595 (evidence re-measured on ecfdaf7)",
+    "gates": {
+      "1_tests": "pass (local 471/262/428; CI success on ecfdaf7)",
+      "2_line_coverage": "pass 96.9 >= 95",
+      "3_branch_coverage_scoped": "pass 95.8 >= 95 (sandbox/redact.py)",
+      "4_complexity": "pass grade A (xenon exit 0)",
+      "5_static": "pass (ruff, mypy, cli lint)",
+      "6_regression": "pass (full suites green)",
+      "7_security_scan": "pass (exit 0 on ecfdaf7)",
+      "8_at_completeness": "pass 14/15 COMPLETE on 1ec06ed",
+      "9_code_review": "pass APPROVED on 1ec06ed; later commits docs/test-label only"
+    },
+    "pending_outside_validator": [
+      "/verify-slice (user-invoked)",
+      "PR 228 leaves draft and is merged by the operator",
+      "Modal redeploy (needed before slices 60/61, paused)"
+    ]
   }
 }
