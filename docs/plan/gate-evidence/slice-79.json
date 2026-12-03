@@ -2,7 +2,7 @@
   "slice": "slice-79-security-hardening",
   "date": "2026-11-24",
   "branch": "slice/79-security-hardening",
-  "commit": "ca2d791 (head at close-out review; later commits on fix/slice-79-gate-closure supersede it)",
+  "commit": "ecfdaf7 (measured on this head)",
   "gwt": "GWT-62.1–62.5 (Monk integration security audit 2026-11-23); GWT-62.3 amended 2026-11-24 to documented Cloudflare prefixes",
   "commands": [
     {
@@ -131,19 +131,19 @@
   "review_round": "Round 3 reviews (2026-12-03) requested changes. Blockers are addressed in this change set. Reviewers must re-submit on the head that contains it before gate 9 can pass.",
   "verdict": "BLOCKED",
   "spec_path": "docs/plan/slices/15-O-monk-kit-live-packaging/slice-79-security-hardening.md",
-  "coverage_pct": 95.5,
+  "coverage_pct": 96.9,
   "coverage_target": 95,
-  "branch_pct": 100.0,
+  "branch_pct": 95.8,
   "branch_target": 95,
   "branch_scope": [
     "sandbox/redact.py"
   ],
-  "branch_scope_note": "Scoped per GATE_CONTRACT.md 'Scoped coverage' (operator decision 2026-12-03). sandbox/redact.py: 6/6 branches, 19/19 lines (pytest sandbox/tests --cov=sandbox --cov-branch). Repo-wide sandbox branch coverage is 95.6% line-and-branch run (818 branches, 59 partial), recorded for context only; it does not gate this slice.",
+  "branch_scope_note": "redact.py: 23 of 24 branches (one partial at line 48). Repo-wide branch coverage is not gated (GATE_CONTRACT.md scoped coverage).",
   "complexity_tool": "xenon",
   "complexity_grade": "A",
   "complexity_passed": true,
-  "static_analysis": "ruff check sandbox: clean",
-  "security_scan": "scripts/security-scan.sh exits 0 on 2026-12-03 on main c604b0c+ (4 scanners ran, 1 skipped, all passed; TruffleHog git-history 0 verified secrets).",
+  "static_analysis": "ruff check sandbox: clean; mypy sandbox: no issues in 4 files; cli npm run lint: exit 0 (ecfdaf7)",
+  "security_scan": "scripts/security-scan.sh exits 0 on ecfdaf7 (2026-12-03): 4 scanners ran, 1 skipped, all passed; TruffleHog git-history 0 verified secrets.",
   "branch_waiver": "Not needed: gate 3 is now measured on slice-owned files (GATE_CONTRACT.md, operator decision 2026-12-03). Supersedes the 2026-11-24 waiver.",
   "contract_shape_mechanical": "N/A in this repo: no contract-shape checker exists (src/des/cli/check_contract_shape_declarations.py absent). Tags use the @contract-shape: form (operator decision 2026-11-24). Proposed N/A, operator to confirm.",
   "open_decisions_pending_operator": [
@@ -155,5 +155,13 @@
     "free-text test anchors",
     "JWE and non-eyJ headers unmasked (scope stated in DECISIONS 2026-12-03 JWT row)",
     "items.name unmasked (display name; identifier sanitised)"
-  ]
+  ],
+  "coverage_scope": "sandbox package line coverage (1876 statements, 58 missed), pytest sandbox/tests --cov=sandbox --cov-branch",
+  "complexity_detail": "xenon --max-absolute B --max-modules B --max-average A on sandbox/redact.py and sandbox/scan_app.py: exit 0 (2026-12-03, ecfdaf7). JS complexity: eslint rule passes (npm run lint, cli, exit 0).",
+  "tests": "sandbox 471 passed; cli 262 passed; dashboard 428 passed (local, ecfdaf7). CI: see PR 228 checks.",
+  "reviews_on_current_head": {
+    "gate_9_code_review": "APPROVED on 1ec06ed (software craft; no BLOCKER/HIGH). Later commits (b4c6b52, ecfdaf7) are docs and one test relabel only.",
+    "gate_8_acceptance": "COMPLETE 14/15 on 1ec06ed; one HIGH (pinned lookalike case) fixed by relabel in ecfdaf7.",
+    "architecture": "APPROVED on f56561a; not re-run on later heads (changes since are identifier-helper refactor and docs)."
+  }
 }
