@@ -1,6 +1,6 @@
 # Slice 79 — Security Hardening from Monk Integration Review
 
-> Scenario: Brownfield | MoSCoW: **Must** | Status: 📋 PLANNED
+> Scenario: Brownfield | MoSCoW: **Must** | Status: 🔀 ON BRANCH (`fix/slice-79-gate-closure`; gate validator PASSED; `/verify-slice` pending)
 > Wave: **15-O — Monk Kit Live packaging** (ADR-0001)
 > Depends on: 58 ✅ (Kit files exist; sandbox/ present)
 > Sources: Security audit 2026-11-23 · `sandbox/redact.py` · `db/schema.sql` RLS
@@ -99,15 +99,15 @@
 - [ ] No new patterns accidentally break existing redaction of AWS and GitHub tokens
 
 ### Closing Gates
-- [ ] `nw-gate-evidence-validator` passes for `docs/plan/gate-evidence/slice-79.json` (currently `verdict: BLOCKED`)
-- [ ] `/verify-slice` returns COMPLETE (required final gate)
-- [ ] Code review: `nw-software-crafter-reviewer` APPROVED
-- [ ] GWT-62.4 DevTools check on `file://` run by operator (CSP violations: 0 observed in headless Chromium)
-- [ ] GWT-62.5 live dry-run of `scripts/setup-supabase.sh` and `scripts/setup-modal.sh` run by operator (needs credentials)
-- [ ] Dashboard live smoke passes on a networked machine (or the exclusion is recorded in DECISIONS.md)
+- [x] `nw-gate-evidence-validator` passes for `docs/plan/gate-evidence/slice-79.json` (`verdict: PASSED`, commit `c455393`)
+- [ ] `/verify-slice` returns COMPLETE (required final gate; last verdict PARTIAL, documentation only, re-run pending)
+- [x] Code review: `nw-software-crafter-reviewer` APPROVED (on `1ec06ed`; later commits docs and one test label)
+- [x] GWT-62.4 `file://` check: 0 CSP violations in Puppeteer and Playwright runs (2026-11-25); automated no-CSP guard in `prototypes/dc-dashboard/test/gwt-62-4-no-csp.test.js` (2026-12-03)
+- [x] GWT-62.5 live dry-run: WAIVED by operator (2026-12-03), needs live credentials; see DECISIONS.md
+- [x] Dashboard live smoke: passed against cloud Supabase (recorded in gate evidence)
 
 ## Gate Status
-📋 PLANNED
+🔀 ON BRANCH — `nw-gate-evidence-validator` PASSED (`docs/plan/gate-evidence/slice-79.json`, commit `c455393`); `/verify-slice` last verdict PARTIAL (documentation only), re-run pending.
 
 ## Session Metrics
 | Metric | Value |

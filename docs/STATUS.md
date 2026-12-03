@@ -206,7 +206,7 @@ Reachable through production entry points / config:
   **No quality score** skill-only filters on Tessl `item.quality` (80 threshold),
   tab counts, empty-state copy, and clear-filters reset — `agentvetter-status.js`,
   `AgentVetter.dc.html` (slice 42 A14–A15 IMPLEMENTED)
-- `"Tessl: Lint"` scanner row — `run_tessl()` invokes `npx tessl@latest skill lint`
+- `"Tessl: Lint"` scanner row — `run_tessl()` invokes `npx tessl@0.127.0 skill lint` (pinned; slice 79)
   first (auth-free, no `tessl_run_id`); Review row is `"Tessl: Review (Quality)"`
   and Review `needs_setup` when `TESSL_TOKEN` or `TESSL_WORKSPACE` is absent
   (Lint still runs). Mock dashboard fixtures include
