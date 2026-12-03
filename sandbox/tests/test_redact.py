@@ -623,15 +623,21 @@ def test_given_eyj_prose_without_jwt_shape_when_redacted_then_unchanged() -> Non
     assert redact.redact_secrets("eyJ.x.y") == "eyJ.x.y"
 
 
-def test_given_jwt_of_64_kib_when_redacted_then_masked_in_full() -> None:
-    """Scenario: a 64 KiB JWT segment is still masked in full (no hidden length cap).
+@pytest.mark.parametrize(
+    "token",
+    [
+        "eyJ" + "a" * 65536 + ".abcde.fghij",
+        "eyJhbGciOiJIUzI1NiJ9." + "a" * 65536 + ".fghij",
+        "eyJhbGciOiJIUzI1NiJ9.abcde." + "b" * 65536,
+    ],
+    ids=["header-64kib", "payload-64kib", "signature-64kib"],
+)
+def test_given_jwt_segment_of_64_kib_when_redacted_then_masked_in_full(token: str) -> None:
+    """Scenario: a 64 KiB header, payload or signature is masked in full (no hidden cap in any segment).
 
-    Slice: 79 fail-closed decision (operator 2026-12-03). Pins the absence of any cap far above 2 KB.
+    Slice: 79 fail-closed decision (operator 2026-12-03).
     @contract-shape:pure-function
     Outcome anchor: Stored evidence never carries raw secret-looking values
     """
-    ### Given
-    token = "eyJ" + "a" * 65536 + ".abcde.fghij"
-
-    ### When / Then
+    ### Given / When / Then
     assert redact.redact_secrets("x " + token + " y") == "x [REDACTED] y"

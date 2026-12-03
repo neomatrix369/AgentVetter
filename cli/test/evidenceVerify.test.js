@@ -684,7 +684,7 @@ test('given a JWT with a one-character segment when maskSecrets then it is maske
   assert.equal(maskSecrets('x eyJhbGciOiJub25lIn0.e30. y').text, 'x [REDACTED] y');
 });
 
-test('given a 64 KiB JWT when maskSecrets then it is masked in full (no hidden length cap)', () => {
+test('given a 64 KiB header, payload or signature when maskSecrets then it is masked in full (no hidden length cap)', () => {
   /**
    * Scenario: a 64 KiB JWT segment is still masked in full.
    * Slice: 79 fail-closed decision (operator 2026-12-03). Pins the absence of any cap far above 2 KB.
@@ -697,4 +697,6 @@ test('given a 64 KiB JWT when maskSecrets then it is masked in full (no hidden l
    */
   // -- Given / When / Then --
   assert.equal(maskSecrets('x eyJ' + 'a'.repeat(65536) + '.abcde.fghij y').text, 'x [REDACTED] y');
+  assert.equal(maskSecrets('x eyJhbGciOiJIUzI1NiJ9.' + 'a'.repeat(65536) + '.fghij y').text, 'x [REDACTED] y');
+  assert.equal(maskSecrets('x eyJhbGciOiJIUzI1NiJ9.abcde.' + 'b'.repeat(65536) + ' y').text, 'x [REDACTED] y');
 });
