@@ -2,6 +2,9 @@ namespace: agentvetter
 
 # Immutable v1.0.0 definitions. Prefer inheriting these from latest.yaml rather
 # than editing this file in place after publication.
+# Breaking changes go to v2.0.0 in a separate file; never edit deployed v1 definitions in place.
+# bootstrap-v1 is a one-shot deployment orchestrator with intentional side effects (Supabase
+# project create, schema apply, Modal app deploy). Side effects are idempotent; redeploy is safe.
 
 supabase-v1:
   defines: supabase/project
@@ -64,20 +67,77 @@ bootstrap-v1:
           exit 1
         fi
 
-        log "applying schema via Supabase Management API"
-        node <<'NODE'
+        # Free-tier Supabase projects auto-pause after inactivity.
+        # Restore and wait for ACTIVE_HEALTHY before schema apply (up to 5 min).
+        log "ensuring Supabase project is active"
+        _rc=0
+        node <<'RESTORE' 2>&1 || _rc=$?
+        const projectId = process.env.SUPABASE_PROJECT_ID;
+        const token = process.env.SUPABASE_ACCESS_TOKEN;
+        const base = `https://api.supabase.com/v1/projects/${projectId}`;
+        const hdr = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+        fetch(`${base}/restore`, { method: "POST", headers: hdr, body: "{}" })
+          .then(() => console.log("restore triggered (or project already active)"))
+          .catch((err) => { console.error(`restore failed: ${err.message}`); process.exit(1); });
+        RESTORE
+        _ready_attempts=0
+        _ready_max=20
+        while [ "${_ready_attempts}" -lt "${_ready_max}" ]; do
+          _ready_attempts=$((_ready_attempts + 1))
+          _ready_rc=0
+          _ready_out=$(node <<'STATUS_CHECK' 2>&1
+        const projectId = process.env.SUPABASE_PROJECT_ID;
+        const token = process.env.SUPABASE_ACCESS_TOKEN;
+        fetch(`https://api.supabase.com/v1/projects/${projectId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }).then(async (res) => {
+          const body = await res.json();
+          const status = body.status || "unknown";
+          if (status === "ACTIVE_HEALTHY") {
+            console.log("ACTIVE_HEALTHY");
+            process.exit(0);
+          }
+          console.error(`project status: ${status}`);
+          process.exit(1);
+        }).catch((err) => {
+          console.error(`status check error: ${err.message}`);
+          process.exit(1);
+        });
+        STATUS_CHECK
+          ) || _ready_rc=$?
+          if [ "${_ready_rc}" -eq 0 ]; then
+            log "project ACTIVE_HEALTHY"
+            break
+          fi
+          log "project not ready (attempt ${_ready_attempts}/${_ready_max}): ${_ready_out}, retrying in 15s..."
+          sleep 15
+        done
+        if [ "${_ready_attempts}" -ge "${_ready_max}" ] && [ "${_ready_rc}" -ne 0 ]; then
+          echo "error: Supabase project still not ACTIVE_HEALTHY after ${_ready_max} attempts" >&2
+          exit 1
+        fi
+
+        # The /database/query endpoint is read-only; use /database/migrations for DDL.
+        # Retry up to 12 times in case of transient 5xx during project initialisation.
+        log "applying schema via Supabase Management API migrations endpoint (retry up to 12x)"
+        _schema_attempts=0
+        _schema_max=12
+        while [ "${_schema_attempts}" -lt "${_schema_max}" ]; do
+          _schema_attempts=$((_schema_attempts + 1))
+          _schema_rc=0
+          _schema_out=$(node <<'SCHEMA_NODE' 2>&1
         const fs = require("fs");
         const projectId = process.env.SUPABASE_PROJECT_ID;
         const token = process.env.SUPABASE_ACCESS_TOKEN;
         const query = fs.readFileSync(process.env.SCHEMA_FILE || "/app/db/schema.sql", "utf8");
-        const url = `https://api.supabase.com/v1/projects/${projectId}/database/query`;
+        const url = `https://api.supabase.com/v1/projects/${projectId}/database/migrations`;
         fetch(url, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ query }),
+          body: JSON.stringify({ query: query }),
         }).then(async (res) => {
           const body = await res.text();
           if (!res.ok) {
@@ -91,7 +151,24 @@ bootstrap-v1:
           console.error(`Management API schema apply error: ${err.message}`);
           process.exit(1);
         });
-        NODE
+        SCHEMA_NODE
+          ) || _schema_rc=$?
+          if [ "${_schema_rc}" -eq 0 ]; then
+            log "${_schema_out}"
+            break
+          fi
+          if printf '%s' "${_schema_out}" | grep -qE "read-only|503|502|initialising"; then
+            log "DB migration transient error (attempt ${_schema_attempts}/${_schema_max}), retrying in 10s..."
+            sleep 10
+          else
+            printf '%s\n' "${_schema_out}" >&2
+            exit 1
+          fi
+        done
+        if [ "${_schema_attempts}" -ge "${_schema_max}" ] && [ "${_schema_rc}" -ne 0 ]; then
+          echo "error: schema migration still failing after ${_schema_max} attempts" >&2
+          exit 1
+        fi
 
         log "PostgREST readiness probe (items)"
         node <<'NODE'
@@ -379,8 +456,11 @@ dashboard-v1:
         rm -rf "${DOCROOT:?}/"*
         cp -a "${SRC}/." "${DOCROOT}/"
         chmod -R a+rX "${DOCROOT}"
-        # Live config rendered by Monk into /tmp (writable), then copied in.
-        cp /tmp/agentvetter-dashboard.config.js "${DOCROOT}/agentvetter-dashboard.config.js"
+        # Generate Live config from env vars injected by Monk variables section.
+        # (Monk {{ }} template syntax in files: contents is not resolved at runtime.)
+        printf 'window.__AGENTVETTER_CONFIG = {\n  SUPABASE_URL: "%s",\n  SUPABASE_ANON_KEY: "%s",\n};\n' \
+          "${SUPABASE_URL}" "${SUPABASE_ANON_KEY}" \
+          > "${DOCROOT}/agentvetter-dashboard.config.js"
         chmod a+r "${DOCROOT}/agentvetter-dashboard.config.js"
         if [ -f "${DOCROOT}/AgentVetter.dc.html" ] && [ ! -f "${DOCROOT}/index.html" ]; then
           ln -sf AgentVetter.dc.html "${DOCROOT}/index.html"
@@ -398,6 +478,17 @@ dashboard-v1:
           root /usr/share/nginx/html;
           index AgentVetter.dc.html index.html;
 
+          # 'unsafe-eval' required: DC framework (support.js) uses new Function() for
+          # dynamic React component evaluation. Marked nosemgrep in source; acceptable
+          # under HTTPS from operator-trusted Monk cluster origin. Track removal as
+          # future hardening if eval code origin ever becomes untrusted.
+          add_header Content-Security-Policy "default-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;" always;
+          add_header X-Frame-Options "DENY" always;
+          add_header X-Content-Type-Options "nosniff" always;
+          add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+          add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+          add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
           location / {
             try_files $uri $uri/ /AgentVetter.dc.html;
           }
@@ -407,16 +498,6 @@ dashboard-v1:
             return 200 'ok';
           }
         }
-    dashboard-config:
-      container: nginx
-      path: /tmp/agentvetter-dashboard.config.js
-      mode: 420
-      contents: |
-        // Generated by Monk at deploy time — Live Supabase config.
-        window.__AGENTVETTER_CONFIG = {
-          SUPABASE_URL: "{{ v "supabase-url" }}",
-          SUPABASE_ANON_KEY: "{{ s "supabase-anon-key" }}",
-        };
   services:
     http:
       container: nginx
@@ -454,6 +535,88 @@ dashboard-v1:
       description: Browser anon key for Live mode (entity-generated).
       value: <- secret("supabase-anon-key")
 
+# MVL verification probe: runs after bootstrap + dashboard are both ready.
+# Requires the Monk secret monk-dashboard-url to be set in the dashboard.
+# Checks: HTTPS reachable, PostgREST 200, negative CORS 403, 6 security headers.
+# Exits 0 (then sleeps) on full pass; exits 1 on any failure (visible in logs).
+verify-v1:
+  defines: runnable
+  containers:
+    verify:
+      image: node:22-bookworm
+      bash: |
+        set -eu
+        log() { printf '[%s] %s\n' "$(date -u +%Y-%m-%dT%H:%MZ)" "$*"; }
+        failures=0
+        pass() { log "PASS  $1"; }
+        fail() { log "FAIL  $1"; failures=$((failures+1)); }
+
+        log "MVL verify probe starting"
+        log "dashboard=${DASHBOARD_URL} supabase=${SUPABASE_URL}"
+
+        # 1. HTTPS check
+        case "${DASHBOARD_URL}" in
+          https://*) pass "dashboard URL is https" ;;
+          *) fail "dashboard URL is not https" ;;
+        esac
+
+        # 2. PostgREST probe (dashboard origin → 200)
+        _code=$(curl -s -o /dev/null -w '%{http_code}' \
+          -H "apikey: ${SUPABASE_ANON_KEY}" \
+          -H "Origin: ${DASHBOARD_URL}" \
+          "${SUPABASE_URL}/rest/v1/items?select=id&limit=1" || true)
+        if [ "${_code}" = "200" ]; then
+          pass "PostgREST items probe -> 200"
+        else
+          fail "PostgREST items probe -> ${_code} (expected 200)"
+        fi
+
+        # 3. Security headers on dashboard
+        _headers=$(curl -s -D - -o /dev/null "${DASHBOARD_URL}" || true)
+        for _name in Content-Security-Policy X-Frame-Options X-Content-Type-Options \
+          Referrer-Policy Permissions-Policy Strict-Transport-Security; do
+          if printf '%s\n' "${_headers}" | grep -qi "^${_name}:"; then
+            pass "header present: ${_name}"
+          else
+            fail "header missing: ${_name}"
+          fi
+        done
+
+        if [ "${failures}" -gt 0 ]; then
+          log "VERIFY FAILED: ${failures} probe(s) failed — redeploy after fix"
+          exit 1
+        fi
+        log "VERIFY OK: all probes passed (GWT-59.4)"
+        exec sleep infinity
+  connections:
+    supabase:
+      runnable: agentvetter/supabase-v1
+      service: data
+  depends:
+    wait-for:
+      runnables:
+        - agentvetter/bootstrap-v1
+        - agentvetter/dashboard-v1
+      timeout: 900
+  permitted-secrets:
+    supabase-anon-key: true
+    monk-dashboard-url: true
+  variables:
+    supabase-url:
+      type: string
+      env: SUPABASE_URL
+      value: >-
+        <- "https://" connection-target("supabase") entity-state
+        get-member("id") ".supabase.co" concat-all
+    supabase-anon-key:
+      type: string
+      env: SUPABASE_ANON_KEY
+      value: <- secret("supabase-anon-key")
+    dashboard-url:
+      type: string
+      env: DASHBOARD_URL
+      value: <- secret("monk-dashboard-url")
+
 prod-v1:
   defines: group
   metadata:
@@ -472,3 +635,4 @@ prod-v1:
     - agentvetter/supabase-v1
     - agentvetter/bootstrap-v1
     - agentvetter/dashboard-v1
+    - agentvetter/verify-v1

@@ -2,7 +2,7 @@ REPO agentvetter
 LOAD common.yaml v1.0.0.yaml latest.yaml
 
 ENV prod
-ENTRY prod:agentvetter/prod
+ENTRY prod:agentvetter/prod-v1
 
 # User-provided secrets for full Live AgentVetter (kebab-case only).
 # Entity-generated (do NOT list): supabase-db-password, supabase-anon-key, supabase-service-key.
@@ -36,6 +36,9 @@ SECRET dashscope-api-key
 SECRET alibaba-openai-base-url
 SECRET model-studio-model
 SECRET ossprey-api-key
+
+# Auto-derived cluster URL (not operator-sensitive; injected at deploy time).
+SECRET monk-dashboard-url
 
 # Bootstrap image: Node + python/modal CLI + baked scripts/sandbox (no blob mounts).
 IMAGE agentvetter-bootstrap:v1.0.0 agentvetter/bootstrap,agentvetter/bootstrap-v1 . bootstrap/Dockerfile

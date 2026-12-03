@@ -289,6 +289,23 @@ Reachable through production entry points / config:
 
 ---
 
+## VERIFIED (operator, 2026-12-03) — Monk MVL Deploy (slice 59)
+
+- Hetzner **nbg1** cluster (`cpx22`), Monk Kit entry `agentvetter/prod-v1`
+- Bootstrap: Supabase project created + `ACTIVE_HEALTHY` restore; schema applied
+  via Management API (`db/schema.sql`); PostgREST probe `/rest/v1/items?select=id&limit=1` → 200
+- Modal app `agentvetter-scan` deployed via `bootstrap/scripts/setup-modal.sh --non-interactive`
+- Dashboard (`nginx:1.27-alpine`) served over HTTPS; `agentvetter-dashboard.config.js`
+  generated from `$SUPABASE_URL` / `$SUPABASE_ANON_KEY` env vars via `printf`
+- Browser DevTools check (2026-12-03): `react.production.min.js` from `unpkg.com` → 200;
+  Supabase PostgREST fetch → 200; UI rendered with live data
+- ADR-0001 **Accepted**; gate evidence: `gate-evidence/slice-59.json`
+- Runbook: [docs/monk-mvl-runbook.md](./monk-mvl-runbook.md)
+- Kit SHA: `744094c07ae2384743817ecacdcbaaa573eeed60`
+- **Workstation Live path unchanged** — Monk path is additive
+
+---
+
 ## VERIFIED (operator, 2026-10-02) — AgentVetter Modal cutover
 
 - Modal secrets `agentvetter-supabase` + `agentvetter-scan-secrets` via
@@ -463,7 +480,12 @@ Dedicated usage table — does **not** resurrect deferred `agentvetter.audit`.
 as a Monk Kit (Tier 1 MVL = Supabase + Modal; Tier 2/3 scanners per ADR-0001).
 **DECIDED** as plan-only (**O0** governance + slices 58–61) on branch
 `docs/monk-kit-wave-o`; ADR-0001 remains **Proposed** until O0 Accept HITL.
-**Not IMPLEMENTED** — no Kit on `main`; workstation Live path unchanged. Spec:
+**Slice 59 (MVL-Complete Monk Deploy Proof) VERIFIED (operator, 2026-12-03)** on branch
+`slice/59-mvl-monk-deploy-proof` — Hetzner nbg1 cluster; bootstrap + schema + Modal deploy
+all passed; dashboard HTTPS live; browser DevTools confirmed Supabase PostgREST → 200;
+ADR-0001 Accepted; gate evidence in `gate-evidence/slice-59.json`;
+runbook: `docs/monk-mvl-runbook.md`.
+**Not IMPLEMENTED on `main`** (branch PR pending) — no Kit on `main`; workstation Live path unchanged. Spec:
 [ADR-0001](./adr/0001-monk-deployment-and-packaging.md),
 [phase-O0](./plan/slices/15-O-monk-kit-live-packaging/phase-O0-governance.md),
 [TRAIL Wave 15-O](./plan/TRAIL.md).
