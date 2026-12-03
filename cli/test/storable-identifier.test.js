@@ -206,6 +206,7 @@ test('given scoped identifiers and scheme-like text with @ when stored then the 
    */
   // -- Given / When / Then --
   assert.equal(storableIdentifier('@scope/pkg'), '@scope/pkg');
+  assert.equal(storableIdentifier('npm:pkg@1.0'), 'npm:pkg@1.0');
   const stored = storableIdentifier('ssh:git:ghp_secret@github.com/o/r');
   assert.match(stored, /^url-redacted:[0-9a-f]{32}$/);
   assert.equal(stored.includes('ghp_secret'), false);
