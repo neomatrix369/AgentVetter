@@ -638,6 +638,8 @@ test('given a finding quoting a live token when SIE and MS run then no outbound 
   /**
    * Scenario: outbound model payloads are masked before they leave the machine (GWT-62.6).
    * Slice: 79 — router.js sieUserContent / callMsArbitration use maskedJson.
+   * @contract-shape:bounded-change
+   * Outcome anchor: Outbound model payloads never carry raw secret-looking values
    *
    * Given a Snyk finding whose message quotes a GitHub token,
    *   and fetch that records every request body and escalates to arbitration,
@@ -684,7 +686,7 @@ test('given a finding quoting a live token when SIE and MS run then no outbound 
   for (const body of bodies) {
     assert.ok(!body.includes(rawToken), 'raw token must not appear in outbound body');
   }
-  assert.ok(bodies.some((b) => b.includes('[REDACTED_TOKEN]') || b.includes('REDACTED')), 'masked placeholder present in outbound body');
+  assert.ok(bodies.some((b) => b.includes('[REDACTED_TOKEN]')), 'exact masked placeholder present in outbound body');
 });
 
 test('given real callMsTriage path when SIE escalates empty findings then MS triage fetch is executed', async () => {
@@ -768,7 +770,7 @@ test('given model reasoning quotes a secret when routing persists then the store
   /**
    * Scenario: a secret quoted in SIE reasoning is not stored in the anon-readable findings table.
    * Slice: stored-evidence masking (PR #212 review follow-up).
-   * CONTRACT_SHAPE: bounded-change
+   * @contract-shape:bounded-change
    * Outcome anchor: Stored routing evidence never carries raw secrets and stays readable
    *
    * Given SIE reasoning contains an API key-looking value,
@@ -800,7 +802,7 @@ test('given a quoted Bearer phrase in reasoning when routing persists then the s
   /**
    * Scenario: masking a Bearer phrase inside reasoning keeps the stored finding valid JSON.
    * Slice: stored-evidence masking (PR #212 review follow-up).
-   * CONTRACT_SHAPE: bounded-change
+   * @contract-shape:bounded-change
    * Outcome anchor: Stored routing evidence never carries raw secrets and stays readable
    *
    * Given SIE reasoning quotes a Bearer phrase followed by a closing quote,

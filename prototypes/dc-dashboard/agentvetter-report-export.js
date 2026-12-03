@@ -14,7 +14,7 @@
  * The CLI module imports Node fs, so it cannot load in the browser; the parity
  * test in test/agentvetter-report-export.test.js fails if the two copies drift.
  */
-const SECRET_WS = String.raw`\t\n\v\f\r \x1c-\x1f\x85   -     　​⁠﻿`;
+const SECRET_WS = String.raw`\t\n\v\f\r \x1c-\x1f\x85\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\u200b\u2060\ufeff`;
 const SECRET_VALUE = String.raw`(?:"[^"]*"|'[^']*'|["'][^\n]*|[^"'&${SECRET_WS}]+)`;
 const SECRET_RULES = [
   { re: new RegExp(String.raw`Bearer[${SECRET_WS}]+[^${SECRET_WS}]+`, 'gi'), to: 'Bearer [REDACTED]' },

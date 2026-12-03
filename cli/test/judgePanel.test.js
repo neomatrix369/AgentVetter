@@ -504,5 +504,40 @@ test('slice 79: every judge text field is masked in stored rows and outbound pro
     assert.equal(JSON.stringify(supabase.inserted).includes(token), false, 'stored rows must be masked');
     // GWT-62.6: file_path and location are paths, not scanned text, so they stay unmasked in outbound prompts.
     assert.ok(outbound.some((text) => text.includes(CANDIDATE.evidence.file_path)), 'file_path must stay unmasked in outbound prompts');
+    assert.ok(outbound.some((text) => text.includes(`"location":"${CANDIDATE.evidence.location}"`)), 'location must stay unmasked in outbound prompts');
+  });
+});
+
+test('slice 79: a token in the item label is masked in every outbound judge prompt', async () => {
+  /**
+   * Scenario: the item label goes to the judge models, so a token in it must not leave unmasked.
+   * Slice: 79 — GWT-62.6 (outbound masking covers the item field too).
+   * @contract-shape:bounded-change
+   * Outcome anchor: Outbound model payloads never carry raw secret-looking values
+   *
+   * Given a candidate whose item label embeds a GitHub-style token,
+   * When the panel runs,
+   * Then no outbound prompt contains the raw token and a masked placeholder appears.
+   */
+  await withSieEnv(async () => {
+    // -- Given --
+    const token = 'ghp_' + 'c'.repeat(36);
+    const candidate = { ...CANDIDATE, item_label: 'repo-' + token };
+    const outbound = [];
+    const callChatApiFn = async (_base, _key, _model, _systemPrompt, userContent) => {
+      outbound.push(userContent);
+      return answered('true_positive', 0.9, 'clean reason');
+    };
+
+    // -- When --
+    await runPanelForCandidate(candidate, {
+      listModelsFn: async () => ([{ id: 'gen-4b', kind: 'generate' }]),
+      callChatApiFn,
+    });
+
+    // -- Then --
+    assert.ok(outbound.length > 0, 'judges were called');
+    assert.equal(outbound.some((text) => text.includes(token)), false, 'raw token must not reach any outbound prompt');
+    assert.ok(outbound.some((text) => text.includes('[REDACTED_TOKEN]')), 'masked placeholder must appear in outbound prompts');
   });
 });

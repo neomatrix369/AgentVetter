@@ -179,8 +179,9 @@ function confidenceOf(value) {
   return 0;
 }
 
+// Item labels can carry URL userinfo or path segments, so they are masked like other outbound text.
 function candidateLabel(candidate) {
-  return candidate.item_label || candidate.item_id || 'unknown';
+  return maskText(candidate.item_label || candidate.item_id || 'unknown');
 }
 
 function evidenceStatusOf(candidate) {
