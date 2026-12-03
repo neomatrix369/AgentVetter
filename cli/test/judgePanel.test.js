@@ -589,8 +589,8 @@ test('slice 79: masking the item label changes only the item field in outbound p
     // -- Given / When --
     const runWithLabel = async (label) => {
       const outbound = [];
-      const callChatApiFn = async (_base, _key, _model, _systemPrompt, userContent) => {
-        outbound.push(userContent);
+      const callChatApiFn = async (_base, _key, model, systemPrompt, userContent) => {
+        outbound.push(JSON.stringify({ model, systemPrompt, userContent }));
         return answered('true_positive', 0.9, 'clean reason');
       };
       await runPanelForCandidate({ ...CANDIDATE, item_label: label }, {
@@ -599,10 +599,11 @@ test('slice 79: masking the item label changes only the item field in outbound p
       });
       return outbound;
     };
-    const tokened = await runWithLabel('repo-' + 'e'.repeat(36).replace(/^/, 'ghp_'));
+    const tokened = await runWithLabel('repo-ghp_' + 'e'.repeat(36));
     const clean = await runWithLabel('repo-plain');
 
     // -- Then --
+    assert.ok(tokened.length > 0, 'the panel must make outbound calls, or the check is vacuous');
     assert.equal(tokened.length, clean.length, 'same number of outbound calls');
     tokened.forEach((text, i) => {
       assert.equal(text, clean[i].replace('repo-plain', 'repo-[REDACTED_TOKEN]'));

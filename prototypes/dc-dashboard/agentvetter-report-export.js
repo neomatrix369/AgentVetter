@@ -19,7 +19,7 @@ const SECRET_WS = String.raw`\t\n\v\f\r \x1c-\x1f\x85\u00a0\u1680\u2000-\u200a\u
 const SECRET_VALUE = String.raw`(?:"[^"]*"|'[^']*'|["'][^\n]*|[^"'&${SECRET_WS}]+)`;
 const JWT_CHAR = /[A-Za-z0-9_-]/;
 // Linear-time JWT scan (slice 79, operator decision 2026-12-03: fail closed).
-// A token is "eyJ" then three runs of at least five token characters joined by dots.
+// A token is "eyJ" then three runs of token characters joined by dots: header and payload need at least one, the signature may be empty.
 // No length cap: an oversized JWT is masked in full. A failed start skips its whole
 // character run, so each run is scanned a bounded number of times.
 function jwtEnd(text, start) {

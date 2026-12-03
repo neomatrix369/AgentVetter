@@ -2,7 +2,7 @@
   "slice": "slice-79-security-hardening",
   "date": "2026-11-24",
   "branch": "slice/79-security-hardening",
-  "commit": "c127b5b",
+  "commit": "ca2d791 (head at close-out review; later commits on fix/slice-79-gate-closure supersede it)",
   "gwt": "GWT-62.1–62.5 (Monk integration security audit 2026-11-23); GWT-62.3 amended 2026-11-24 to documented Cloudflare prefixes",
   "commands": [
     {
@@ -126,7 +126,7 @@
     "base": "c604b0c (main); changes committed on fix/slice-79-gate-closure in 3cbaa18 and af1fa7a",
     "numstat": "sandbox/tests/test_redact.py +147 -2; sandbox/tests/test_scan_app.py +55 -0; cli/test/router.test.js +53 -0; cli/test/judgePanel.test.js +6 -0; cli/test/evidenceVerify.test.js +3 -2; prototypes/dc-dashboard/test/agentvetter-report-export.test.js +51 -0",
     "removed_lines": "Only docstring wording replaced (glued-clause scenario text). No assertion removed or weakened.",
-    "red_checks": "Router outbound masking test fails with masking removed and passes with it (2026-12-03). Fail-closed JWT change (ccce2ba): RED run NOT captured; the new over-cap tests were written after the scanner change. Recorded as a known evidence gap."
+    "red_checks": "Router outbound masking test fails with masking removed and passes with it (2026-12-03). Fail-closed JWT RED captured 2026-12-03 by swapping in the pre-change scanners (commit 45d43e9): Python 4 failed (header and signature over-size, one-char and empty-signature), JS 2 failed (over-size and one-char). Current files restored and identical to HEAD."
   },
   "review_round": "Round 3 reviews (2026-12-03) requested changes. Blockers are addressed in this change set. Reviewers must re-submit on the head that contains it before gate 9 can pass.",
   "verdict": "BLOCKED",
@@ -135,7 +135,9 @@
   "coverage_target": 95,
   "branch_pct": 100.0,
   "branch_target": 95,
-  "branch_scope": ["sandbox/redact.py"],
+  "branch_scope": [
+    "sandbox/redact.py"
+  ],
   "branch_scope_note": "Scoped per GATE_CONTRACT.md 'Scoped coverage' (operator decision 2026-12-03). sandbox/redact.py: 6/6 branches, 19/19 lines (pytest sandbox/tests --cov=sandbox --cov-branch). Repo-wide sandbox branch coverage is 95.6% line-and-branch run (818 branches, 59 partial), recorded for context only; it does not gate this slice.",
   "complexity_tool": "xenon",
   "complexity_grade": "A",

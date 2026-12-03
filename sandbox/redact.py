@@ -26,7 +26,7 @@ class _Substituter(Protocol):
 
 
 # Linear-time JWT scan (slice 79, operator decision 2026-12-03: fail closed).
-# A token is "eyJ" then three runs of at least five token characters joined by dots.
+# A token is "eyJ" then three runs of token characters joined by dots: header and payload need at least one, the signature may be empty.
 # There is no length cap, so an oversized JWT is masked in full. A start that fails
 # skips its whole character run, so each run is scanned a bounded number of times.
 _JWT_CHARS = frozenset(string.ascii_letters + string.digits + "_-")

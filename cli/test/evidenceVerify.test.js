@@ -680,4 +680,6 @@ test('given a JWT with a one-character segment when maskSecrets then it is maske
   // -- Given / When / Then --
   assert.equal(maskSecrets('x eyJhbGciOiJIUzI1NiJ9.e30.c2ln y').text, 'x [REDACTED] y');
   assert.equal(maskSecrets('eyJ.x.y').text, 'eyJ.x.y');
+  assert.equal(maskSecrets('x eyJhbGciOiJIUzI1NiJ9.x.c2ln y').text, 'x [REDACTED] y');
+  assert.equal(maskSecrets('x eyJhbGciOiJub25lIn0.e30. y').text, 'x [REDACTED] y');
 });

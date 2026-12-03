@@ -472,7 +472,7 @@ def test_given_adversarial_jwt_like_run_when_redacted_then_it_finishes_quickly()
 # Boundary and contract cases (slice 79 AT-completeness follow-up)
 # ---------------------------------------------------------------------------
 
-JWT_CONTENT_CAP = 2048  # test-input size only; the scanner has no cap
+JWT_TEST_SIZE = 2048  # test-input size only; the scanner has no cap
 CF_USER_TOKEN_MIN = 40  # documented Cloudflare body length (GWT-62.3)
 
 
@@ -512,7 +512,7 @@ def test_given_jwt_segment_at_test_input_size_when_redacted_then_masked() -> Non
     Outcome anchor: Stored evidence never carries raw secret-looking values
     """
     ### Given
-    token = "eyJ" + "a" * JWT_CONTENT_CAP + ".abcde.fghij"
+    token = "eyJ" + "a" * JWT_TEST_SIZE + ".abcde.fghij"
 
     ### When
     out = redact.redact_secrets("x " + token + " y")
@@ -524,10 +524,10 @@ def test_given_jwt_segment_at_test_input_size_when_redacted_then_masked() -> Non
 @pytest.mark.parametrize(
     "token",
     [
-        "eyJ" + "a" * (JWT_CONTENT_CAP + 1) + ".abcde.fghij",
-        "eyJaaaaa.abcde." + "b" * (JWT_CONTENT_CAP + 1),
+        "eyJ" + "a" * (JWT_TEST_SIZE + 1) + ".abcde.fghij",
+        "eyJaaaaa.abcde." + "b" * (JWT_TEST_SIZE + 1),
     ],
-    ids=["header-over-cap", "signature-over-cap"],
+    ids=["header-over-size", "signature-over-size"],
 )
 def test_given_jwt_segment_over_test_input_size_when_redacted_then_masked_in_full(token: str) -> None:
     """Scenario: a JWT with an oversized segment is masked in full, never partly.
@@ -594,8 +594,8 @@ def test_given_non_string_when_redacted_then_type_error_is_raised() -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ["eyJhbGciOiJIUzI1NiJ9.e30.c2ln", "x eyJhbGciOiJub25lIn0.e30. y"],
-    ids=["short-payload-signed", "unsigned-empty-signature"],
+    ["eyJhbGciOiJIUzI1NiJ9.e30.c2ln", "x eyJhbGciOiJub25lIn0.e30. y", "eyJhbGciOiJIUzI1NiJ9.x.c2ln"],
+    ids=["short-payload-signed", "unsigned-empty-signature", "one-char-payload"],
 )
 def test_given_jwt_with_one_char_segment_when_redacted_then_masked(text: str) -> None:
     """Scenario: a JWT with a one-character payload or empty-claims segment is still masked.

@@ -305,7 +305,7 @@ def test_given_jwt_in_finding_snippet_when_inserted_then_stored_row_is_masked() 
     row = {"scan_run_id": "run-1", "snippet": "token " + jwt}
 
     ### When
-    scan_app._safe_insert(mock_sb, "findings", row, "journey jwt")
+    scan_app._safe_insert(mock_sb, "findings", row, "unit jwt")
 
     ### Then
     sent = mock_sb.table.return_value.insert.call_args.args[0]
@@ -330,7 +330,7 @@ def test_given_db_uri_in_finding_snippet_when_inserted_then_stored_row_is_masked
     row = {"scan_run_id": "run-1", "snippet": "dsn " + uri}
 
     ### When
-    scan_app._safe_insert(mock_sb, "findings", row, "journey db uri")
+    scan_app._safe_insert(mock_sb, "findings", row, "unit db uri")
 
     ### Then
     sent = mock_sb.table.return_value.insert.call_args.args[0]
