@@ -62,7 +62,9 @@ flowchart TD
   mvp -->|Full| acct5[Supabase + Modal + Snyk Tessl Cisco + optional Ossprey]
   acct2 --> keys[B. Configure keys — .env]
   acct5 --> keys
-  keys --> boot[C. Bootstrap — setup + setup-modal]
+  keys --> deployCh{Deploy via?}
+  deployCh -->|Workstation| boot[C. Bootstrap — setup + setup-modal]
+  deployCh -->|Monk Kit| monkInst[D. Enter Tier 1 secrets in Monk dashboard]
   boot --> scan[agentvetter scan]
   scan --> dash[Dashboard Live]
   dash --> opt{Optional router?}
@@ -70,6 +72,9 @@ flowchart TD
   opt -->|No| maintain
   route --> maintain[Maintain — force / secrets-only / fail table]
   maintain --> doneLive([Live ops loop])
+  monkInst --> monkDep[monk deploy + approve in dashboard]
+  monkDep --> monkV[Verify — script + browser DevTools]
+  monkV --> doneLiveMonk([Live — Monk cluster])
 ```
 
 ### Dependency order (what before what)
@@ -371,4 +376,199 @@ from the code.
 
 - Formal ADRs: [adr/README.md](./adr/README.md)
 - Planning decisions (slice waivers, priority): [plan/DECISIONS.md](./plan/DECISIONS.md)
+
+---
+
+## 6. Monk Kit Deployment
+
+Monk Kit deploy path — first exercised in slice 59 (VERIFIED, operator, 2026-12-03). See [ADR-0001](./adr/0001-monk-deployment-and-packaging.md) and [monk-mvl-runbook.md](./monk-mvl-runbook.md).
+
+### Context (C4 L1 — Monk variant)
+
+New actors in the Monk Kit deploy path: Monk orchestrator and cloud provider (compare §1 workstation context).
+
+```mermaid
+C4Context
+  title AgentVetter — Context (Monk Kit deployment)
+
+  Person(operator, "AgentVetter operator", "Approves deploy gates, enters Tier 1 secrets, accesses dashboard")
+  Person(cloudop, "Cloud operator", "Provides cloud provider credentials — e.g. Hetzner API key")
+
+  System(avkit, "AgentVetter Monk Kit", "Packages AgentVetter as a one-command deploy; cluster hosts bootstrap, dashboard, probe")
+
+  System_Ext(monk, "Monk orchestrator", "Provisions VM, injects secrets, assigns HTTPS ingress")
+  System_Ext(hetzner, "Hetzner cloud", "VM and network — nbg1, cpx22")
+  System_Ext(supabase, "Supabase SaaS", "Hosted Postgres + PostgREST; project created by bootstrap-v1")
+  System_Ext(modal, "Modal SaaS", "Scanner sandbox compute; deployed by bootstrap-v1")
+  System_Ext(scanners, "Upstream scanners", "Snyk, Tessl, Cisco, DepShield, Ossprey")
+  System_Ext(sie, "SIE / Model Studio", "Optional post-scan triage")
+
+  Rel(operator, avkit, "1. Approve deploy + enter Tier 1 secrets in Monk dashboard")
+  Rel(cloudop, monk, "2. Provide cloud provider credentials")
+  Rel(avkit, monk, "3. Kit consumed for provisioning and secrets injection")
+  Rel(monk, hetzner, "4. Provision cluster VM")
+  Rel(monk, supabase, "5. Create project + apply schema (via bootstrap-v1)")
+  Rel(monk, modal, "6. Deploy scanner app (via bootstrap-v1)")
+  Rel(operator, avkit, "7. Access Live dashboard (HTTPS *.runs.onmonk.io)")
+  Rel(avkit, scanners, "8. Scan via Modal at scan time")
+  Rel(avkit, sie, "9. Optional tiered route")
+```
+
+### Cluster containers (C4 L2 — Monk variant)
+
+Three runnables run inside the cluster; compute (Modal) and storage (Supabase) stay SaaS-external (compare §2 workstation containers).
+
+```mermaid
+C4Container
+  title AgentVetter — Containers (Monk Kit cluster)
+
+  Person(operator, "AgentVetter operator", "Approves deploy, enters Tier 1 secrets, accesses dashboard")
+
+  System_Boundary(cluster, "Monk cluster — Hetzner nbg1 cpx22") {
+    Container(bootstrap, "bootstrap-v1", "Bash one-shot", "Provisions Supabase project, applies schema.sql, deploys Modal app; writes READY_MARKER on success")
+    Container(dashboard, "dashboard-v1", "nginx 1.27-alpine", "Serves HTTPS dashboard; enforces 7 security headers including CSP unsafe-eval (DC framework requirement)")
+    Container(verify, "verify-v1", "Bash probe", "Probes HTTPS reachability, PostgREST 200, and 6 security headers after bootstrap completes")
+  }
+
+  System_Ext(supabase_svc, "Supabase SaaS", "Postgres + PostgREST; created by bootstrap-v1 at deploy time")
+  System_Ext(modal, "Modal SaaS", "Scanner sandbox compute; deployed by bootstrap-v1, reached at scan time")
+  System_Ext(scanners, "Upstream scanners", "Snyk, Tessl, Cisco, DepShield, Ossprey")
+  System_Ext(monk_orch, "Monk orchestrator", "Provisions VM, injects secrets, routes ingress, sequences startup")
+
+  Rel(operator, dashboard, "1. Access Live dashboard (HTTPS *.runs.onmonk.io)")
+  Rel(monk_orch, bootstrap, "2. Schedule one-shot; inject Tier 1+2+3 secrets")
+  Rel(bootstrap, supabase_svc, "3. Create project + apply schema.sql via Management API")
+  Rel(bootstrap, modal, "4. Deploy scanner app via setup-modal.sh")
+  Rel(dashboard, supabase_svc, "5. Realtime or poll scan_run + findings")
+  Rel(verify, dashboard, "6. Probe HTTPS + 6 security headers")
+  Rel(verify, supabase_svc, "7. Probe PostgREST readiness (GET /rest/v1/items)")
+  Rel(modal, scanners, "8. Shell out at scan time")
+  Rel(modal, supabase_svc, "9. Write findings at scan time")
+```
+
+### Cluster startup order
+
+Runnables start in dependency order; each `wait-for` block has a 900 s timeout. Redeploying dashboard-v1 alone will not succeed — bootstrap must have written READY_MARKER first.
+
+```mermaid
+flowchart TD
+  Monk["Monk orchestrator"] --> SBv1
+  Monk --> BSv1
+  Monk --> DBv1
+  Monk --> VFv1
+
+  subgraph cluster ["Hetzner nbg1 cpx22"]
+    SBv1["supabase-v1 (Supabase SaaS entity)"]
+    BSv1["bootstrap-v1 (one-shot bash)"]
+    DBv1["dashboard-v1 (nginx 1.27-alpine)"]
+    VFv1["verify-v1 (readiness probe)"]
+
+    SBv1 -->|service:data available| BSv1
+    BSv1 -->|READY_MARKER| DBv1
+    BSv1 -->|READY_MARKER| VFv1
+    DBv1 -->|port 80 up| VFv1
+  end
+
+  BSv1 -.->|creates project + schema| SB[(Supabase SaaS)]
+  BSv1 -.->|deploys scanner app| MD[(Modal SaaS)]
+  DBv1 -.->|HTTPS ingress| URL["*.runs.onmonk.io"]
+```
+
+### Bootstrap orchestration
+
+Steps inside `bootstrap-v1` in order (maps to runbook Phase 3, steps 11–15).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant BS as bootstrap-v1
+  participant SBM as Supabase Management API
+  participant SBDB as Supabase PostgREST
+  participant MD as Modal
+
+  BS->>SBM: POST /v1/projects/{id}/restore (resume paused free-tier project)
+  loop Poll up to 20x, 15 s intervals
+    BS->>SBM: GET /v1/projects/{id}
+    SBM-->>BS: status (loop exits when ACTIVE_HEALTHY)
+  end
+  loop Schema apply, up to 12 retries on 5xx / initialising
+    BS->>SBM: POST /v1/projects/{id}/database/migrations (baked schema.sql)
+    SBM-->>BS: 200 OK (or 5xx — retry)
+  end
+  BS->>SBDB: GET /rest/v1/items?select=id&limit=1 (PostgREST readiness probe)
+  SBDB-->>BS: 200 OK
+  alt Modal Tier 1 secrets present
+    BS->>MD: setup-modal.sh --non-interactive --env-file
+    MD-->>BS: deploy success (exit 0)
+  else Modal secrets absent
+    BS-->>BS: exit non-zero (MVL requires Modal — hard failure)
+  end
+  BS-->>BS: touch READY_MARKER (/tmp/agentvetter-bootstrap-ready)
+  BS-->>BS: sleep infinity
+```
+
+### Deployment phases (E2E operator)
+
+Full operator journey across runbook Phases 2–5 (Phase 0–1 is off-diagram credential setup).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Op as Operator
+  participant MK as Monk
+  participant Hz as Hetzner
+  participant SB as Supabase
+  participant MD as Modal
+
+  Note over Op,MK: Phase 0-1 — credential setup off-diagram (operator enters Tier 1 in Monk dashboard)
+
+  Op->>MK: Review cost estimate (cpx22 ~0.04 EUR/hr)
+  Op->>MK: Approve cluster create
+  MK->>Hz: Provision VM (nbg1, cpx22)
+  Hz-->>MK: VM ready, cluster domain assigned
+
+  Op->>MK: Approve deploy
+  MK->>SB: bootstrap-v1 creates project, applies schema.sql
+  SB-->>MK: ACTIVE_HEALTHY, project keys returned
+  MK->>MD: bootstrap-v1 deploys scanner app (setup-modal.sh)
+  MD-->>MK: App deployed, endpoint ready
+  MK->>MK: dashboard-v1 starts, HTTPS URL assigned
+
+  Note over Op,MD: Phase 4 — Verification
+  Op->>MK: Run verify script (DASHBOARD_URL, SUPABASE_URL, SUPABASE_ANON_KEY)
+  MK-->>Op: PostgREST 200, 6 security headers pass
+  Op->>Op: Browser DevTools check (Supabase fetch 200, UI shows data)
+
+  Note over Op,MD: Phase 5 — Governance
+  Op->>Op: Accept ADR-0001 (Proposed to Accepted)
+  Op->>Op: Populate gate-evidence/slice-N.json, open PR
+```
+
+### Teardown sequence
+
+Both steps require approval in the Monk local dashboard (`http://127.0.0.1:7419/`). See [monk-mvl-runbook.md](./monk-mvl-runbook.md#abort-retry--teardown).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Op as Operator
+  participant Dash as Monk dashboard
+  participant Cluster as Cluster
+  participant Hz as Hetzner
+
+  Op->>Dash: Request delete agentvetter/prod-v1
+  Dash-->>Op: Approval prompt
+  Op->>Dash: Approve
+  Dash->>Cluster: Stop all workloads (supabase-v1, bootstrap-v1, dashboard-v1, verify-v1)
+  Cluster-->>Dash: Workloads stopped
+
+  Op->>Dash: Request cluster rm agentvetter-mvl
+  Dash-->>Op: Approval prompt
+  Op->>Dash: Approve
+  Dash->>Hz: Destroy cluster VM, close billing
+  Hz-->>Dash: VM terminated
+
+  Note over Op,Hz: Optional manual step
+  Op->>Op: Delete orphan Supabase project in Supabase dashboard (if abandoned after project creation)
+```
 - Slice progress: [plan/PROGRESS.md](./plan/PROGRESS.md)
