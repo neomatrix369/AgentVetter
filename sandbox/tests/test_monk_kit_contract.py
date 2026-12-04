@@ -492,6 +492,7 @@ class TestGWT601Tier2SecretsReachRuntime:
         self,
     ) -> None:
         """
+        CONTRACT_SHAPE: bounded-change
         Scenario: ai-defense-api-key (Cisco) declared in bootstrap-v1 permitted-secrets.
         Slice: GWT-60.1
 
@@ -507,6 +508,7 @@ class TestGWT601Tier2SecretsReachRuntime:
         self,
     ) -> None:
         """
+        CONTRACT_SHAPE: bounded-change
         Scenario: Bootstrap bash passes AI_DEFENSE_API_KEY to Modal dotenv.
         Slice: GWT-60.1
 
@@ -531,6 +533,7 @@ class TestGWT602Tier3PassthroughNeverFails:
         self,
     ) -> None:
         """
+        CONTRACT_SHAPE: bounded-change
         Scenario: sie-endpoint variable present in bootstrap-v1.
         Slice: GWT-60.2
 
@@ -546,6 +549,7 @@ class TestGWT602Tier3PassthroughNeverFails:
         self,
     ) -> None:
         """
+        CONTRACT_SHAPE: bounded-change
         Scenario: Bootstrap bash passes all Tier 3 env keys to Modal dotenv.
         Slice: GWT-60.2
 
@@ -557,6 +561,25 @@ class TestGWT602Tier3PassthroughNeverFails:
         for key in ("SIE_ENDPOINT", "SIE_API_KEY", "DASHSCOPE_API_KEY", "OSSPREY_API_KEY"):
             assert key in text, f"bootstrap-v1 bash must include {key} in dotenv list"
 
+    def test_given_v100_yaml_when_tier3_keys_absent_then_no_required_expansion_used(
+        self,
+    ) -> None:
+        """
+        CONTRACT_SHAPE: bounded-change
+        Scenario: Tier 3 key references never use error-on-absent POSIX expansion.
+        Slice: GWT-60.2 (sad path — absence-tolerance)
+
+        Given v1.0.0.yaml bootstrap-v1 bash,
+        When Tier 3 env keys are absent from operator env,
+        Then bootstrap uses optional POSIX expansion (${VAR:-}) not required (${VAR:?}),
+        And deploy never exits with an error due to missing Tier 3 keys.
+        """
+        text = _v100_text()
+        for key in ("SIE_ENDPOINT", "SIE_API_KEY", "DASHSCOPE_API_KEY", "OSSPREY_API_KEY"):
+            assert f"${{{key}:?}}" not in text, (
+                f"{key} must not use required-expansion pattern ${{{key}:?}} — Tier 3 keys are optional"
+            )
+
 
 # ---------------------------------------------------------------------------
 # GWT-60.3 — Partial coverage is signalled (deploy summary + dashboard)
@@ -566,55 +589,31 @@ class TestGWT602Tier3PassthroughNeverFails:
 class TestGWT603PartialCoverageSignalled:
     """GWT-60.3 — Bootstrap logs COVERAGE: prefix; dashboard injects COVERAGE_MODE."""
 
-    def test_given_v100_yaml_when_bootstrap_bash_checked_then_coverage_log_emitted(
-        self,
+    @pytest.mark.parametrize(
+        "expected_string",
+        ["COVERAGE:", "partial-coverage", "full-coverage-complete"],
+    )
+    def test_given_v100_yaml_when_bootstrap_bash_checked_then_coverage_strings_present(
+        self, expected_string: str
     ) -> None:
         """
-        Scenario: Bootstrap bash emits a COVERAGE: log line (deploy-summary surface).
-        Slice: GWT-60.3
-
-        Given v1.0.0.yaml bootstrap-v1 bash,
-        When the script is inspected,
-        Then it emits a log line prefixed 'COVERAGE:'.
-        """
-        assert "COVERAGE:" in _v100_text(), (
-            "bootstrap-v1 bash must emit a COVERAGE: log line (deploy summary surface)"
-        )
-
-    def test_given_v100_yaml_when_bootstrap_bash_checked_then_partial_coverage_path_present(
-        self,
-    ) -> None:
-        """
-        Scenario: Bootstrap bash has a partial-coverage log path (MVL-only case).
+        CONTRACT_SHAPE: bounded-change
+        Scenario: Bootstrap bash emits COVERAGE: log with both coverage-state branches.
         Slice: GWT-60.3
 
         Given v1.0.0.yaml bootstrap-v1 bash,
         When the coverage block is inspected,
-        Then the string 'partial-coverage' appears (the MVL-only log value).
+        Then COVERAGE:, partial-coverage, and full-coverage-complete strings are all present.
         """
-        assert "partial-coverage" in _v100_text(), (
-            "bootstrap-v1 bash must log 'partial-coverage' when Tier 2 is absent"
-        )
-
-    def test_given_v100_yaml_when_bootstrap_bash_checked_then_full_coverage_path_present(
-        self,
-    ) -> None:
-        """
-        Scenario: Bootstrap bash has a full-coverage-complete log path (all Tier 2 present).
-        Slice: GWT-60.3
-
-        Given v1.0.0.yaml bootstrap-v1 bash,
-        When the coverage block is inspected,
-        Then the string 'full-coverage-complete' appears.
-        """
-        assert "full-coverage-complete" in _v100_text(), (
-            "bootstrap-v1 bash must log 'full-coverage-complete' when Tier 2 is present"
+        assert expected_string in _v100_text(), (
+            f"bootstrap-v1 bash must contain '{expected_string}' in coverage honesty block"
         )
 
     def test_given_v100_yaml_when_dashboard_bash_checked_then_coverage_mode_injected(
         self,
     ) -> None:
         """
+        CONTRACT_SHAPE: bounded-change
         Scenario: Dashboard bash injects COVERAGE_MODE into agentvetter-dashboard.config.js.
         Slice: GWT-60.3
 
@@ -630,6 +629,7 @@ class TestGWT603PartialCoverageSignalled:
         self,
     ) -> None:
         """
+        CONTRACT_SHAPE: bounded-change
         Scenario: Dashboard HTML contains a partial-coverage banner.
         Slice: GWT-60.3
 
@@ -654,34 +654,25 @@ class TestGWT603PartialCoverageSignalled:
 class TestGWT604FullCoverageDistinguishable:
     """GWT-60.4 — STATUS.md names both MVL-complete and full-coverage-complete."""
 
-    def test_given_status_md_when_checked_then_mvl_complete_named(self) -> None:
+    @pytest.mark.parametrize(
+        "expected_state",
+        ["MVL-complete", "full-coverage-complete"],
+    )
+    def test_given_status_md_when_checked_then_coverage_state_named(
+        self, expected_state: str
+    ) -> None:
         """
-        Scenario: STATUS.md names the MVL-complete deploy state explicitly.
+        CONTRACT_SHAPE: bounded-change
+        Scenario: STATUS.md documents both distinct deploy states explicitly.
         Slice: GWT-60.4
 
         Given docs/STATUS.md,
         When coverage states are inspected,
-        Then the string 'MVL-complete' appears (Tier 1 only deploy).
+        Then both 'MVL-complete' and 'full-coverage-complete' appear as named deploy states.
         """
         status_path = REPO_ROOT / "docs" / "STATUS.md"
         if not status_path.exists():
             pytest.skip("docs/STATUS.md not found")
-        assert "MVL-complete" in status_path.read_text(), (
-            "STATUS.md must name the MVL-complete deploy state"
-        )
-
-    def test_given_status_md_when_checked_then_full_coverage_complete_named(self) -> None:
-        """
-        Scenario: STATUS.md names the full-coverage-complete deploy state explicitly.
-        Slice: GWT-60.4
-
-        Given docs/STATUS.md,
-        When coverage states are inspected,
-        Then the string 'full-coverage-complete' appears (Tier 1+2 deploy).
-        """
-        status_path = REPO_ROOT / "docs" / "STATUS.md"
-        if not status_path.exists():
-            pytest.skip("docs/STATUS.md not found")
-        assert "full-coverage-complete" in status_path.read_text(), (
-            "STATUS.md must name the full-coverage-complete deploy state"
+        assert expected_state in status_path.read_text(), (
+            f"STATUS.md must name the '{expected_state}' deploy state"
         )

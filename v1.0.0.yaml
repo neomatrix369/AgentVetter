@@ -471,6 +471,12 @@ dashboard-v1:
         # Generate Live config from env vars injected by Monk variables section.
         # (Monk {{ }} template syntax in files: contents is not resolved at runtime.)
         # COVERAGE_MODE: 'full' when all Tier 2 keys present; 'mvl' otherwise (GWT-60.3).
+        # Tier 2 keys checked for PRESENCE ONLY — never used to make API calls here.
+        # Design rationale: each container independently computes its own coverage state from
+        # its own environment (Monk isolation model). Supabase persistence was considered but
+        # rejected: adds startup dependency, requires a new DB table, and introduces coupling
+        # for a pure-function computation. State lifecycle: computed fresh at container startup
+        # (immutable-after-deploy per Monk's container model). See DECISIONS 2026-12-04.
         _cov="mvl"
         [ -n "${SNYK_TOKEN:-}" ] && [ -n "${AI_DEFENSE_API_KEY:-}" ] && [ -n "${TESSL_TOKEN:-}" ] && _cov="full"
         printf 'window.__AGENTVETTER_CONFIG = {\n  SUPABASE_URL: "%s",\n  SUPABASE_ANON_KEY: "%s",\n  COVERAGE_MODE: "%s",\n};\n' \
