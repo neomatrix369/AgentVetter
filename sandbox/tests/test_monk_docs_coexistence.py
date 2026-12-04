@@ -179,12 +179,14 @@ class TestGWT613EvidenceStateLabels:
         self,
     ) -> None:
         """
-        Scenario: At least one evidence-state label appears in monk-deploy.md.
+        Scenario: Evidence-state label in monk-deploy.md is correctly qualified.
         Slice: GWT-61.3
 
         Given the how-to doc,
         When capability claims are read,
-        Then at least one label (PROPOSED / DECIDED / IMPLEMENTED / VERIFIED) is present.
+        Then VERIFIED appears only adjacent to a specific evidence anchor (slice 59 / deploy proof),
+        NOT as a bare "Monk is VERIFIED" assertion,
+        And at least one non-VERIFIED label (PROPOSED / DECIDED / IMPLEMENTED) is also present.
         """
         ### Given
         assert MONK_DEPLOY.exists(), "docs/user-guide/monk-deploy.md must exist"
@@ -192,11 +194,26 @@ class TestGWT613EvidenceStateLabels:
         ### When
         text = MONK_DEPLOY.read_text()
 
-        ### Then
-        evidence_labels = {"PROPOSED", "DECIDED", "IMPLEMENTED", "VERIFIED"}
-        found = any(label in text for label in evidence_labels)
+        ### Then — VERIFIED must only appear as a qualified deploy-proof label, not a bare Monk claim
+        for m in re.finditer(r"\bVERIFIED\b", text):
+            start, end = m.start(), m.end()
+            context = text[max(0, start - 150) : end + 150]
+            # Acceptable anchors: "deploy proof", "operator", "slice 59", or "(operator,"
+            has_anchor = any(
+                anchor in context.lower()
+                for anchor in ("deploy proof", "slice 59", "(operator,", "operator,")
+            )
+            assert has_anchor, (
+                "monk-deploy.md contains VERIFIED without a qualifying anchor "
+                "(expected: 'deploy proof', 'Slice 59', or '(operator,'):\n" + context
+            )
+
+        ### And — at least one non-VERIFIED evidence label must also appear
+        non_verified_labels = {"PROPOSED", "DECIDED", "IMPLEMENTED"}
+        found = any(label in text for label in non_verified_labels)
         assert found, (
-            f"monk-deploy.md must contain at least one evidence-state label from {evidence_labels}"
+            f"monk-deploy.md must contain at least one of {non_verified_labels} "
+            f"alongside any VERIFIED label"
         )
 
     def test_given_monk_choices_doc_when_scanned_then_no_capsules_shipped_without_verified(

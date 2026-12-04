@@ -2,7 +2,7 @@
   "slice": 61,
   "date": "2026-12-04",
   "branch": "slice/61-monk-docs-coexistence",
-  "commit": "pending",
+  "commit": "714e86d",
   "verdict": "ON_BRANCH",
   "gate_status": "ON_BRANCH",
   "before_checks": [

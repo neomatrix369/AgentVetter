@@ -7,6 +7,7 @@
 > For ongoing operations after deploy, see [reference/monk-operations.md](../reference/monk-operations.md).
 
 **Evidence state:** ADR-0001 **Accepted** · Slice 59 deploy proof **VERIFIED** (operator, 2026-12-03)
+· Cloudflare Pages (Option A) is **DECIDED** — not independently VERIFIED.
 → [ADR-0001](../adr/0001-monk-deployment-and-packaging.md) · [STATUS.md](../STATUS.md)
 
 ---
