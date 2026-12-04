@@ -483,7 +483,7 @@ See also PROGRESS.md **Slice groups** and [GATE_CONTRACT.md](GATE_CONTRACT.md).
 
 ## Slice 60 — Tier 2+3 Kit Plumbing + Coverage Honesty (2026-12-04)
 
-**Branch:** `slice/60-tier2-tier3-coverage-honesty`  
+**Branch:** `slice/60-tier2-tier3-coverage-honesty`
 **Gate Evidence:** `docs/plan/gate-evidence/slice-60.json`
 
 **Summary of changes:**
@@ -497,5 +497,5 @@ See also PROGRESS.md **Slice groups** and [GATE_CONTRACT.md](GATE_CONTRACT.md).
 - Dual-independent COVERAGE_MODE computation (each container checks its own environment) chosen over Supabase persistence — Monk containers don't share filesystems; Supabase adds coupling for a pure-function boolean; both containers reach deterministic same answer (DECISIONS 2026-12-04)
 - Partial-coverage signal surface = **both** (bootstrap log + dashboard banner) — HITL operator decision (DECISIONS 2026-12-03)
 
-**Gate 4 (nw-review):** APPROVED by nw-software-crafter-reviewer, nw-acceptance-designer-reviewer, nw-solution-architect-reviewer  
+**Gate 4 (nw-review):** APPROVED by nw-software-crafter-reviewer, nw-acceptance-designer-reviewer, nw-solution-architect-reviewer
 **Status:** 🔀 ON BRANCH — `/verify-slice 60` required for COMPLETE verdict
