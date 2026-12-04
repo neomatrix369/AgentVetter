@@ -16,6 +16,7 @@ Why a separate smoke file: test_monk_kit_contract.py verifies the *source
 strings* in v1.0.0.yaml. This file verifies the *runtime behaviour* —
 given a set of env vars, does the config file get the right COVERAGE_MODE?
 """
+
 import os
 import re
 import subprocess
@@ -40,7 +41,7 @@ def _extract_coverage_bash_logic() -> str:
     if match:
         return match.group(1)
     # Fallback: look for COVERAGE_MODE assignment
-    match = re.search(r'(_cov=.*?COVERAGE_MODE=.*?(?:\n\s*fi)?)', text, re.DOTALL)
+    match = re.search(r"(_cov=.*?COVERAGE_MODE=.*?(?:\n\s*fi)?)", text, re.DOTALL)
     return match.group(1) if match else ""
 
 
@@ -139,7 +140,9 @@ class TestCoverageModeComputation:
         Then COVERAGE_MODE is 'full'.
         """
         mode = _run_coverage_script(env)
-        assert mode == "full", f"Two+ Tier 2 secrets should give full, got {mode!r} (env={list(env)})"
+        assert mode == "full", (
+            f"Two+ Tier 2 secrets should give full, got {mode!r} (env={list(env)})"
+        )
 
 
 class TestConfigJsRoundTrip:

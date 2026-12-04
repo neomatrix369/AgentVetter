@@ -17,6 +17,7 @@ Run before every live-cluster teardown:
 Skip behaviour: if playwright is not installed the tests are skipped (not
 failed) so they don't block CI on environments without a browser.
 """
+
 import os
 import subprocess
 import tempfile
@@ -31,6 +32,7 @@ HTML_PATH = REPO_ROOT / "prototypes" / "dc-dashboard" / "AgentVetter.dc.html"
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _resolve_dashboard_url() -> str | None:
     """Return the live dashboard URL, or None if no cluster is running."""
     # 1. Explicit env override (useful in CI or when URL is already known)
@@ -40,10 +42,13 @@ def _resolve_dashboard_url() -> str | None:
     try:
         result = subprocess.run(
             ["monk", "cluster", "status", "--json"],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True,
+            text=True,
+            timeout=10,
         )
         if result.returncode == 0:
             import json
+
             data = json.loads(result.stdout)
             peers = data.get("peers", [])
             for peer in peers:
@@ -60,7 +65,7 @@ def _local_file_url(coverage_mode: str) -> str:
     config_dir = HTML_PATH.parent
     config_path = config_dir / "agentvetter-dashboard.config.js"
     config_path.write_text(
-        f'window.__AGENTVETTER_CONFIG = window.__AGENTVETTER_CONFIG || {{}};\n'
+        f"window.__AGENTVETTER_CONFIG = window.__AGENTVETTER_CONFIG || {{}};\n"
         f'window.__AGENTVETTER_CONFIG.COVERAGE_MODE = "{coverage_mode}";\n'
     )
     return f"file://{HTML_PATH}"
@@ -69,6 +74,7 @@ def _local_file_url(coverage_mode: str) -> str:
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(scope="module")
 def playwright_page():
@@ -89,6 +95,7 @@ def playwright_page():
 # SM-03: live / cloud check
 # ---------------------------------------------------------------------------
 
+
 class TestLiveDashboardSmoke:
     """
     Scenario: Playwright smoke check of the deployed dashboard.
@@ -98,9 +105,7 @@ class TestLiveDashboardSmoke:
     Local fallback: opens AgentVetter.dc.html via file:// with a mock config.
     """
 
-    def test_gwt60_4_full_coverage_banner_absent_on_live_deploy(
-        self, playwright_page
-    ) -> None:
+    def test_gwt60_4_full_coverage_banner_absent_on_live_deploy(self, playwright_page) -> None:
         """
         Scenario: Full-coverage-complete deploy — banner must be absent.
         Slice: GWT-60.4
@@ -124,9 +129,7 @@ class TestLiveDashboardSmoke:
             f"but #partial-coverage-banner was present ({count} element(s))"
         )
 
-    def test_gwt60_3_partial_coverage_banner_present_on_mvl_deploy(
-        self, playwright_page
-    ) -> None:
+    def test_gwt60_3_partial_coverage_banner_present_on_mvl_deploy(self, playwright_page) -> None:
         """
         Scenario: MVL-only deploy — banner must be present.
         Slice: GWT-60.3
@@ -142,19 +145,14 @@ class TestLiveDashboardSmoke:
         banner = playwright_page.locator("#partial-coverage-banner")
         count = banner.count()
         assert count == 1, (
-            f"GWT-60.3 FAIL: expected #partial-coverage-banner for mvl mode, "
-            f"got {count} element(s)"
+            f"GWT-60.3 FAIL: expected #partial-coverage-banner for mvl mode, got {count} element(s)"
         )
         # Confirm it's pinned to the top
         box = banner.bounding_box()
         if box:
-            assert box["y"] < 10, (
-                f"Banner should be at top of viewport, but y={box['y']}"
-            )
+            assert box["y"] < 10, f"Banner should be at top of viewport, but y={box['y']}"
 
-    def test_banner_copy_mentions_tier2_on_mvl_deploy(
-        self, playwright_page
-    ) -> None:
+    def test_banner_copy_mentions_tier2_on_mvl_deploy(self, playwright_page) -> None:
         """
         Scenario: Banner copy is correct on MVL deploy.
         Slice: GWT-60.3
