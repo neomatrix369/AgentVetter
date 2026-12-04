@@ -24,15 +24,36 @@
     {
       "cmd": "git commit (pre-commit hook ran full suite)",
       "result": "622 passed in 8.21s"
+    },
+    {
+      "cmd": "npm test --prefix prototypes/dc-dashboard (SM-01 banner DOM smoke)",
+      "result": "434 passed — 6 new banner smoke tests included"
+    },
+    {
+      "cmd": "uv run python -m pytest sandbox/tests/test_coverage_banner_smoke.py -v (SM-02 bash round-trip)",
+      "result": "10 passed"
+    },
+    {
+      "cmd": "MONK_DASHBOARD_URL=https://c5sl81a06ggcrw1ah3.runs.onmonk.io uv run python -m pytest sandbox/tests/test_live_dashboard_smoke.py -v (SM-03 Playwright live)",
+      "result": "3 passed — GWT-60.4 browser-verified: #partial-coverage-banner absent on live deploy"
+    },
+    {
+      "cmd": "git commit (pre-commit hook ran full suite, post smoke additions)",
+      "result": "636 passed in 10.91s"
     }
   ],
+  "smoke_registry": "docs/smoke-tests/SMOKE-REGISTRY.md",
   "branch_scope": [
     "v1.0.0.yaml",
     "prototypes/dc-dashboard/AgentVetter.dc.html",
     "sandbox/tests/test_monk_kit_contract.py",
     "docs/STATUS.md",
     "docs/plan/DECISIONS.md",
-    "docs/plan/slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md"
+    "docs/plan/slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md",
+    "prototypes/dc-dashboard/test/agentvetter-coverage-banner-smoke.test.js",
+    "sandbox/tests/test_coverage_banner_smoke.py",
+    "sandbox/tests/test_live_dashboard_smoke.py",
+    "docs/smoke-tests/SMOKE-REGISTRY.md"
   ],
   "review": "nw-review APPROVED — nw-software-crafter-reviewer (APPROVED: CONTRACT_SHAPE D1 resolved, parametrize D2 addressed), nw-acceptance-designer-reviewer (APPROVED: GWT-60.2 sad-path satisfies absence-tolerance condition), nw-solution-architect-reviewer (APPROVED: dual-independent computation is correct for Monk isolation model; DECISIONS entry documents alternatives; state lifecycle clarified)",
   "pr": "https://github.com/neomatrix369/AgentVetter/pull/229",
