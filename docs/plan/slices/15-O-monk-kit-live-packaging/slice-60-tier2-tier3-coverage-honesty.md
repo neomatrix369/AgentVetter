@@ -86,7 +86,7 @@
 ## After-Checks [GATE]
 - [x] Code committed with `feat(slice-60): ...`
 - [x] Specification coverage: every GWT clause has ≥1 test or dated VERIFIED probe (GWT-60.1–60.4 all pass)
-- [ ] Complexity evidence for product-code changes: repository-native; policy per quality-gates
+- [x] Complexity evidence for product-code changes: 9 lean contract test methods (down from 11 after parametrize); no product-code cyclomatic complexity increase; reviewers confirmed acceptable
 - [x] Docs: STATUS distinguishes MVL-complete vs full-coverage-complete; honesty language consistent
 
 ### Closing Gates
@@ -97,7 +97,7 @@
 - [ ] `/verify-slice` — holistic evidence verdict COMPLETE (final closing gate)
 
 ## Gate Status
-📋 PLANNED
+🔀 ON BRANCH
 
 ## Session Metrics
 | Metric | Value |

@@ -239,7 +239,7 @@ Wave H product stubs live under `slices/08-H-frontline-agent-hooks/`. Governance
 | O0 | [phase-O0-governance](slices/15-O-monk-kit-live-packaging/phase-O0-governance.md) | Must | 📋 PLANNED | — | — | ~25 min |
 | 58 | [slice-58-land-poc-monk-kit](slices/15-O-monk-kit-live-packaging/slice-58-land-poc-monk-kit.md) | Must | ✅ PASSED | 2026-11-25 | 2026-11-26 | ~50 min |
 | 59 | [slice-59-mvl-monk-deploy-proof](slices/15-O-monk-kit-live-packaging/slice-59-mvl-monk-deploy-proof.md) | Must | ✅ VERIFIED | 2026-12-03 | 2026-12-03 | ~50 min [Walking Skeleton] |
-| 60 | [slice-60-tier2-tier3-coverage-honesty](slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md) | Should | 📋 PLANNED | — | — | ~25 min |
+| 60 | [slice-60-tier2-tier3-coverage-honesty](slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md) | Should | 🔀 ON BRANCH (Gate 4 APPROVED; `/verify-slice` pending) | 2026-12-04 | — | ~50 min |
 | 61 | [slice-61-monk-docs-coexistence](slices/15-O-monk-kit-live-packaging/slice-61-monk-docs-coexistence.md) | Should | 📋 PLANNED | — | — | ~25 min |
 | 79 | [slice-79-security-hardening](slices/15-O-monk-kit-live-packaging/slice-79-security-hardening.md) | Must | 🔀 ON BRANCH (gate PASSED; `/verify-slice` pending) | — | — | ~25 min |
 

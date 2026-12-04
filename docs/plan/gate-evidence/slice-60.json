@@ -1,0 +1,39 @@
+{
+  "slice": 60,
+  "date": "2026-12-04",
+  "branch": "slice/60-tier2-tier3-coverage-honesty",
+  "commit": "a27ea19 (refactor review fixes on 7a5a5d4 feat)",
+  "verdict": "ON_BRANCH",
+  "before_checks": "all green — branch created, slice 59 VERIFIED, ADR tier tables re-read, HITL resolved ('both' in DECISIONS 2026-12-03)",
+  "after_checks": [
+    "GWT-60.1 PASS — ai-defense-api-key: true in bootstrap-v1 permitted-secrets; AI_DEFENSE_API_KEY in bootstrap bash dotenv list",
+    "GWT-60.2 PASS — Tier 3 keys (sie-endpoint, SIE_ENDPOINT, SIE_API_KEY, DASHSCOPE_API_KEY, OSSPREY_API_KEY) wired; absent keys do not fail deploy (${VAR:-} optional pattern)",
+    "GWT-60.3 PASS (deploy_summary surface) — bootstrap-v1 bash emits COVERAGE: log line; partial-coverage / full-coverage-complete branch present",
+    "GWT-60.3 PASS (dashboard surface) — dashboard-v1 bash computes _cov and injects COVERAGE_MODE into agentvetter-dashboard.config.js; AgentVetter.dc.html shows partial-coverage banner",
+    "GWT-60.4 PASS — STATUS.md names MVL-complete and full-coverage-complete as distinct deploy states"
+  ],
+  "commands": [
+    {
+      "cmd": "uv run python -m pytest sandbox/tests/test_monk_kit_contract.py -q",
+      "result": "45 passed in 0.06s"
+    },
+    {
+      "cmd": "uv run python -m pytest sandbox/tests/ -q",
+      "result": "482 passed in 6.42s"
+    },
+    {
+      "cmd": "git commit (pre-commit hook ran full suite)",
+      "result": "622 passed in 8.21s"
+    }
+  ],
+  "branch_scope": [
+    "v1.0.0.yaml",
+    "prototypes/dc-dashboard/AgentVetter.dc.html",
+    "sandbox/tests/test_monk_kit_contract.py",
+    "docs/STATUS.md",
+    "docs/plan/DECISIONS.md",
+    "docs/plan/slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md"
+  ],
+  "review": "nw-review APPROVED — nw-software-crafter-reviewer (APPROVED: CONTRACT_SHAPE D1 resolved, parametrize D2 addressed), nw-acceptance-designer-reviewer (APPROVED: GWT-60.2 sad-path satisfies absence-tolerance condition), nw-solution-architect-reviewer (APPROVED: dual-independent computation is correct for Monk isolation model; DECISIONS entry documents alternatives; state lifecycle clarified)",
+  "pr": null
+}
