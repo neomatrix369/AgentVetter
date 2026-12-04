@@ -541,9 +541,7 @@ class TestGWT602Tier3PassthroughNeverFails:
         When Tier 3 keys are inspected,
         Then sie-endpoint: variable is declared.
         """
-        assert "sie-endpoint:" in _v100_text(), (
-            "bootstrap-v1 variables must declare sie-endpoint"
-        )
+        assert "sie-endpoint:" in _v100_text(), "bootstrap-v1 variables must declare sie-endpoint"
 
     def test_given_v100_yaml_when_bootstrap_bash_checked_then_tier3_env_keys_present(
         self,
