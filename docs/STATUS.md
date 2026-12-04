@@ -489,6 +489,7 @@ runbook: `docs/monk-mvl-runbook.md`.
 - **MVL-complete** — Tier 1 only (Supabase + Modal); Tier 2 scanner keys absent; bootstrap logs `COVERAGE: partial-coverage`; dashboard shows partial-coverage banner.
 - **full-coverage-complete** — Tier 1 + all Tier 2 keys present (Snyk, Cisco AI Defense, Tessl); bootstrap logs `COVERAGE: full-coverage-complete`; dashboard shows no banner.
 Tier 3 keys (SIE, Alibaba Model Studio, Ossprey) are pass-through; absence never fails deploy.
+**VERIFIED (live browser, 2026-12-04):** Playwright SM-03 confirmed `#partial-coverage-banner` absent on live Hetzner cluster (full-coverage-complete mode). Smoke registry: [`docs/smoke-tests/SMOKE-REGISTRY.md`](./smoke-tests/SMOKE-REGISTRY.md) — SM-01 (mock DOM), SM-02 (bash round-trip), SM-03 (Playwright, cloud-first/local fallback).
 **Not IMPLEMENTED on `main`** (branch PR pending) — no Kit on `main`; workstation Live path unchanged. Spec:
 [ADR-0001](./adr/0001-monk-deployment-and-packaging.md),
 [phase-O0](./plan/slices/15-O-monk-kit-live-packaging/phase-O0-governance.md),
