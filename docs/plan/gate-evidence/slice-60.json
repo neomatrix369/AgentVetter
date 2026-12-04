@@ -35,5 +35,25 @@
     "docs/plan/slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md"
   ],
   "review": "nw-review APPROVED — nw-software-crafter-reviewer (APPROVED: CONTRACT_SHAPE D1 resolved, parametrize D2 addressed), nw-acceptance-designer-reviewer (APPROVED: GWT-60.2 sad-path satisfies absence-tolerance condition), nw-solution-architect-reviewer (APPROVED: dual-independent computation is correct for Monk isolation model; DECISIONS entry documents alternatives; state lifecycle clarified)",
-  "pr": "https://github.com/neomatrix369/AgentVetter/pull/229"
+  "pr": "https://github.com/neomatrix369/AgentVetter/pull/229",
+  "live_deploy_probe": {
+    "date": "2026-12-04",
+    "provider": "Hetzner",
+    "region": "nbg1",
+    "cluster": "agentvetter-mvl",
+    "instance_type": "cpx22",
+    "coverage_mode_observed": "full-coverage-complete",
+    "coverage_line": "COVERAGE: full-coverage-complete (Tier 1+2 all configured)",
+    "coverage_line_timestamp": "2026-12-04T16:35:24Z",
+    "https_url_redacted": "https://<hq***>.runs.onmonk.io",
+    "postgrest_probe": "pass",
+    "modal_deploy": "pass (agentvetter-scan deployed to Modal main/deployed/agentvetter-scan)",
+    "supabase_project": "ACTIVE_HEALTHY — schema applied, management API OK",
+    "dashboard_nginx": "running (nginx:1.27-alpine, ready=true)",
+    "verify_v1_core": "PASS (HTTPS reachable, PostgREST items 200)",
+    "verify_v1_security_headers": "6 headers missing (pre-existing gap — not slice 60 scope)",
+    "gwt_60_4_live": "PASS — full-coverage-complete branch fired in real bootstrap-v1 logs",
+    "gwt_60_3_live": "PASS — COVERAGE: log line emitted; coverage honesty machinery fires in production",
+    "notes": "Tier 2 secrets were present in Monk dashboard so deploy ran in full-coverage-complete mode (not MVL/partial). This proves GWT-60.4 live. GWT-60.3 partial-coverage branch verified by contract tests (45 passed). Security headers gap (verify-v1 crashloop) is pre-existing and deferred to a later slice."
+  }
 }
