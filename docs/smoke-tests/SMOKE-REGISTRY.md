@@ -12,6 +12,7 @@ real test file — not a manual checklist.
 |----|---------|------|-------------|-------|
 | SM-01 | Dashboard HTML (banner DOM) | `prototypes/dc-dashboard/test/agentvetter-coverage-banner-smoke.test.js` | `npm test --prefix prototypes/dc-dashboard` | 2026-12-04 |
 | SM-02 | CLI → config round-trip (bash → config.js) | `sandbox/tests/test_coverage_banner_smoke.py` | `uv run python -m pytest sandbox/tests/test_coverage_banner_smoke.py -v` | 2026-12-04 |
+| SM-03 | Live dashboard browser check (Playwright) | see **SM-03** section below | `uv run python -m pytest sandbox/tests/test_live_dashboard_smoke.py -v` | 2026-12-04 |
 
 ### What SM-01 checks (GWT-60.3 / GWT-60.4)
 - `COVERAGE_MODE=mvl` → `#partial-coverage-banner` element is inserted into the DOM
@@ -26,13 +27,32 @@ real test file — not a manual checklist.
 - Config JS round-trip: written `COVERAGE_MODE` value is readable back from the file
 - Banner condition (`COVERAGE_MODE !== 'full'`) evaluates correctly for both states
 
-### Gap: live-cluster browser check
-These tests run with a mock DOM / mocked env vars. Before tearing down a live
-cluster, also manually navigate to the deployed dashboard URL and confirm:
-- Full-coverage-complete deploy: **no banner** visible
-- MVL-only deploy (remove one Tier 2 secret): **orange banner** visible at top
+---
 
-This is not yet automated. Tracked as a future smoke (needs Playwright + live URL).
+## SM-03 — Live dashboard browser check (Playwright)
+
+**Run before every live-cluster teardown.** Checks the actual deployed page via
+Playwright (headless Chromium), not a mock DOM.
+
+### Target selection — cloud-first, local fallback
+
+1. **Cloud (preferred)**: check `monk cluster status` — if `dashboard-v1` is
+   `alive: true, ready: true`, use the cluster's `domain` as the base URL
+   (`https://<domain>`).
+2. **Local fallback**: if no live cluster exists, open
+   `prototypes/dc-dashboard/AgentVetter.dc.html` directly with a mock config
+   file (`agentvetter-dashboard.config.js` written to the same directory).
+
+### What SM-03 checks (GWT-60.3 / GWT-60.4)
+- `#partial-coverage-banner` **absent** from DOM → full-coverage-complete deploy confirmed (GWT-60.4)
+- `#partial-coverage-banner` **present** at top of viewport → partial/MVL deploy confirmed (GWT-60.3)
+- Zero console errors unrelated to known pre-existing gaps (verify-v1 crashloop is a known skip)
+
+### Live evidence — 2026-12-04
+- Cluster: `agentvetter-mvl` (Hetzner nbg1 cpx22)
+- URL: `https://c5sl81a06ggcrw1ah3.runs.onmonk.io`
+- Result: `browser_find("partial-coverage")` → **0 matches** ✅
+- Verdict: **GWT-60.4 PASS** — banner suppressed, full-coverage-complete mode confirmed live
 
 ---
 
