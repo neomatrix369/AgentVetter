@@ -2,7 +2,7 @@
   "slice": 61,
   "date": "2026-12-04",
   "branch": "slice/61-monk-docs-coexistence",
-  "commit": "714e86d",
+  "commit": "9669b9a",
   "verdict": "ON_BRANCH",
   "gate_status": "ON_BRANCH",
   "before_checks": [
@@ -41,6 +41,6 @@
     "sandbox/tests/test_monk_docs_coexistence.py",
     "docs/plan/gate-evidence/slice-61.json"
   ],
-  "review": "pending — nw-documentarist-reviewer, nw-acceptance-designer-reviewer, nw-solution-architect-reviewer",
+  "review": "APPROVED — nw-documentarist-reviewer: APPROVED; nw-acceptance-designer-reviewer: APPROVED (BLOCKER fixed: GWT-61.3 test tightened, DECIDED label added to monk-deploy.md); nw-solution-architect-reviewer: APPROVED",
   "pr": "pending"
 }
