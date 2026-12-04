@@ -10,6 +10,7 @@
 | [Demo walkthrough (video)](https://youtu.be/omGOw9ruN3Y) | **No clone** — watch first | End-to-end tour of the dashboard |
 | [Try the demo](#try-the-demo-recommended) | **Recommended** — no cloud accounts | Local discovery + Mock dashboard |
 | [Live scan](#live-advanced) | **Advanced** — five vendors + `.env` | Real scans stored online |
+| [Deploy (Cloud)](#deploy-cloud) | **Optional** — Cloudflare Pages or Hetzner via Monk | Dashboard live at a public HTTPS URL |
 
 Hub for every other task: [docs/README.md](docs/README.md).
 
@@ -98,6 +99,29 @@ Cheat lines (full catalog linked):
 - Re-route a batch: `agentvetter route --batch-id <batch_id>` — [tiered router](docs/user-guide/setup-commands.md#tiered-router-optional)
 - Secrets-only Modal redeploy: `./scripts/setup-modal.sh --secrets-only` — [same section](docs/user-guide/setup-commands.md#re-run-and-maintenance-commands)
 - Failures: [When it fails](docs/user-guide/setup-commands.md#when-it-fails)
+
+---
+
+## Deploy (Cloud)
+
+The workstation Live path above is the documented default. These two cloud options are **additive** —
+the workstation path is unchanged.
+
+**Choose your deploy option:** → [docs/explanation/monk-deployment-choices.md](docs/explanation/monk-deployment-choices.md)
+
+| Option | Infrastructure | Monk required? |
+|---|---|---|
+| **A — Cloudflare Pages** | Cloudflare CDN; dashboard files only | No |
+| **B — Hetzner via Monk** | Hetzner VPS; full stack automated | Yes |
+
+Both options still require Supabase + Modal (same as the Live workstation path).
+
+**Step-by-step instructions:** → [docs/user-guide/monk-deploy.md](docs/user-guide/monk-deploy.md)
+
+**Evidence state:** ADR-0001 Accepted · Slice 59 deploy proof **VERIFIED** (operator, 2026-12-03) ·
+Cloudflare Pages (Option A) is **DECIDED** — not independently VERIFIED.
+Reference the [Live dashboard URL](https://neomatrix369.github.io/demos/agentvetter-dashboard/)
+for the Cloudflare Pages demo.
 
 ---
 

@@ -490,6 +490,12 @@ runbook: `docs/monk-mvl-runbook.md`.
 - **full-coverage-complete** — Tier 1 + all Tier 2 keys present (Snyk, Cisco AI Defense, Tessl); bootstrap logs `COVERAGE: full-coverage-complete`; dashboard shows no banner.
 Tier 3 keys (SIE, Alibaba Model Studio, Ossprey) are pass-through; absence never fails deploy.
 **VERIFIED (live browser, 2026-12-04):** Playwright SM-03 confirmed `#partial-coverage-banner` absent on live Hetzner cluster (full-coverage-complete mode). Smoke registry: [`docs/smoke-tests/SMOKE-REGISTRY.md`](./smoke-tests/SMOKE-REGISTRY.md) — SM-01 (mock DOM), SM-02 (bash round-trip), SM-03 (Playwright, cloud-first/local fallback).
+**Monk Docs Coexistence (slice 61):** `docs/explanation/monk-deployment-choices.md`,
+`docs/user-guide/monk-deploy.md`, and `docs/reference/monk-operations.md` are
+**IMPLEMENTED** on branch `slice/61-monk-docs-coexistence` — ADR-0001 cross-linked;
+workstation Live path remains primary; QUICKSTART `## Deploy (Cloud)` section added.
+Evidence-state labels (Proposed → VERIFIED) used throughout; no unqualified "immediately
+deployable via Monk" claims. Spec: [slice-61](./plan/slices/15-O-monk-kit-live-packaging/slice-61-monk-docs-coexistence.md).
 **Not IMPLEMENTED on `main`** (branch PR pending) — no Kit on `main`; workstation Live path unchanged. Spec:
 [ADR-0001](./adr/0001-monk-deployment-and-packaging.md),
 [phase-O0](./plan/slices/15-O-monk-kit-live-packaging/phase-O0-governance.md),
