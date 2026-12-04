@@ -1,0 +1,18 @@
+{
+  "slice": 59,
+  "date": "2026-12-03",
+  "verdict": "PASSED",
+  "tag": "Walking Skeleton",
+  "provider": "Hetzner",
+  "region": "nbg1",
+  "kit_git_sha": "99eb383cb7232c4c3f90fe36efb784a3cf59cb22",
+  "https_url_redacted": "https://<hq***>.runs.onmonk.io",
+  "postgrest_probe": "pass",
+  "modal_deploy": "pass",
+  "schema_pin": "process_attestation: operator-confirmed 2026-12-03",
+  "secrets_oracle": "process_attestation: operator-confirmed 2026-12-03",
+  "adr_0001_status": "Accepted",
+  "verified_at": "2026-12-03",
+  "operator_runbook_path": "docs/monk-mvl-runbook.md",
+  "notes": "Retroactively committed 2026-12-04. Live Hetzner deploy happened on 2026-12-03 (PR #224 merged 01:23 UTC). Evidence was confirmed by operator post-session; schema_pin and secrets_oracle use process_attestation per Walking Skeleton contract. Modal and PostgREST probe results operator-confirmed. Monk runtime URL confirmed by operator; subdomain redacted per security invariant (Tier 1 secrets never in git)."
+}
