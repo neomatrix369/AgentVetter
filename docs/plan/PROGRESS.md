@@ -240,7 +240,7 @@ Wave H product stubs live under `slices/08-H-frontline-agent-hooks/`. Governance
 | 58 | [slice-58-land-poc-monk-kit](slices/15-O-monk-kit-live-packaging/slice-58-land-poc-monk-kit.md) | Must | ✅ PASSED | 2026-11-25 | 2026-11-26 | ~50 min |
 | 59 | [slice-59-mvl-monk-deploy-proof](slices/15-O-monk-kit-live-packaging/slice-59-mvl-monk-deploy-proof.md) | Must | ✅ VERIFIED | 2026-12-03 | 2026-12-03 | ~50 min [Walking Skeleton] |
 | 60 | [slice-60-tier2-tier3-coverage-honesty](slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md) | Should | ✅ VERIFIED (gate PASSED · nw-review APPROVED · PR #229) | 2026-12-04 | 2026-12-04 | ~50 min |
-| 61 | [slice-61-monk-docs-coexistence](slices/15-O-monk-kit-live-packaging/slice-61-monk-docs-coexistence.md) | Should | 📋 PLANNED | — | — | ~25 min |
+| 61 | [slice-61-monk-docs-coexistence](slices/15-O-monk-kit-live-packaging/slice-61-monk-docs-coexistence.md) | Should | ✅ PASSED (gate PASSED · all 3 reviewers APPROVED · PR #232) | 2026-12-04 | 2026-12-04 | ~3 min |
 | 79 | [slice-79-security-hardening](slices/15-O-monk-kit-live-packaging/slice-79-security-hardening.md) | Must | 🔀 ON BRANCH (gate PASSED; `/verify-slice` pending) | — | — | ~25 min |
 
 **Group note:** ADR-0001 Proposed + PoC on `nooga/…/feat/monk-live-supabase-modal-kit`. **O0** = governance (Accept + open Qs); blocks VERIFIED/merge, not 58 prototyping. Capsules / Monk CI/CD / registry = Won't for O. Slice **79** = security hardening (Monk integration review — redact.py gaps).
@@ -380,3 +380,4 @@ Wave H product stubs live under `slices/08-H-frontline-agent-hooks/`. Governance
 | 2026-09-09 | chore/nightly-twice-monthly | ci T4 A/B/C | 7 | APPLIED | A daily 02:00 Light T4 · B weekly Mon 03:00 supply-chain · C mutation 1st+15th 04:00; docs+YAML matrix |
 | 2026-09-11 | ci/slim-pr-gates-nightly-heavy | sync-docs | 7 (soft) | APPLIED | Ultra-minimal PR CI + comprehensive A; ARCHITECTURE GHA row; soft-amends; AGENTS/CLAUDE aligned |
 | 2026-09-21 | docs/slice-48-formal-close | sync-docs | 48 | APPLIED | Post-merge honesty after #110: STATUS/design/DECISIONS/ARCHITECTURE packing→VERIFIED + PR link; trackers already ✅. README/AGENTS/CLAUDE/CHANGELOG NO_CHANGE. |
+| 2026-12-04 | slice/61-monk-docs-coexistence | execute-slice | 61 | ✅ PASSED | Three-file DIVIO doc structure (explanation/how-to/reference), single JTBD each. GWT-61.3 honesty test tightened by review — VERIFIED label must appear only adjacent to qualifying anchor (deploy proof/slice 59/operator); DECIDED label added to monk-deploy.md for Option A. All 3 nw reviewers APPROVED. /verify-slice: COMPLETE. PR #232. |

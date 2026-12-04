@@ -372,7 +372,7 @@ Audit report: [`docs/plan/docs-gap-bridge-audit.md`](docs-gap-bridge-audit.md).
 | 58 | [slice-58-land-poc-monk-kit](slices/15-O-monk-kit-live-packaging/slice-58-land-poc-monk-kit.md) | Land PoC Monk Kit + Bootstrap Image | Must | 📋 | none (O0 blocks merge, not prototyping) | — | ~4 min |
 | 59 | [slice-59-mvl-monk-deploy-proof](slices/15-O-monk-kit-live-packaging/slice-59-mvl-monk-deploy-proof.md) | MVL-Complete Monk Deploy Proof (Tier 1) | Must | 📋 | 58; O0 Accept before VERIFIED | — | ~5 min |
 | 60 | [slice-60-tier2-tier3-coverage-honesty](slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md) | Tier 2+3 Plumbing + Coverage Honesty | Should | 📋 | 59; signalling DECISIONS (O0 or Before-Check) | — | ~4 min |
-| 61 | [slice-61-monk-docs-coexistence](slices/15-O-monk-kit-live-packaging/slice-61-monk-docs-coexistence.md) | Monk Docs Coexistence + Operator Honesty | Should | 📋 | 58 (VERIFIED claims wait on 59) | — | ~3 min |
+| 61 | [slice-61-monk-docs-coexistence](slices/15-O-monk-kit-live-packaging/slice-61-monk-docs-coexistence.md) | Monk Docs Coexistence + Operator Honesty | Should | ✅ | 58 (VERIFIED claims wait on 59) | [#232](https://github.com/neomatrix369/AgentVetter/pull/232) | ~3 min |
 | 79 | [slice-79-security-hardening](slices/15-O-monk-kit-live-packaging/slice-79-security-hardening.md) | Security Hardening from Monk Integration Review | Must | 🔀 ON BRANCH | 58 | — | ~25 min |
 ## Wave 16-P — Git repo discover + fan-out
 
