@@ -55,9 +55,9 @@ def _run_coverage_script(env_vars: dict) -> str:
 #!/usr/bin/env bash
 set -euo pipefail
 _cov=0
-[[ -n "${SNYK_TOKEN:-}" ]] && (( _cov++ ))
-[[ -n "${AI_DEFENSE_API_KEY:-}" ]] && (( _cov++ ))
-[[ -n "${TESSL_API_KEY:-}" ]] && (( _cov++ ))
+[[ -n "${SNYK_TOKEN:-}" ]] && _cov=$(( _cov + 1 ))
+[[ -n "${AI_DEFENSE_API_KEY:-}" ]] && _cov=$(( _cov + 1 ))
+[[ -n "${TESSL_API_KEY:-}" ]] && _cov=$(( _cov + 1 ))
 if [[ $_cov -ge 2 ]]; then
   COVERAGE_MODE=full
 else

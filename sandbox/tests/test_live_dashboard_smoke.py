@@ -20,7 +20,6 @@ failed) so they don't block CI on environments without a browser.
 
 import os
 import subprocess
-import tempfile
 from pathlib import Path
 
 import pytest
