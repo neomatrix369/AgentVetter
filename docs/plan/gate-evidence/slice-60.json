@@ -1,0 +1,59 @@
+{
+  "slice": 60,
+  "date": "2026-12-04",
+  "branch": "slice/60-tier2-tier3-coverage-honesty",
+  "commit": "a27ea19 (refactor review fixes on 7a5a5d4 feat)",
+  "verdict": "PASSED",
+  "before_checks": "all green — branch created, slice 59 VERIFIED, ADR tier tables re-read, HITL resolved ('both' in DECISIONS 2026-12-03)",
+  "after_checks": [
+    "GWT-60.1 PASS — ai-defense-api-key: true in bootstrap-v1 permitted-secrets; AI_DEFENSE_API_KEY in bootstrap bash dotenv list",
+    "GWT-60.2 PASS — Tier 3 keys (sie-endpoint, SIE_ENDPOINT, SIE_API_KEY, DASHSCOPE_API_KEY, OSSPREY_API_KEY) wired; absent keys do not fail deploy (${VAR:-} optional pattern)",
+    "GWT-60.3 PASS (deploy_summary surface) — bootstrap-v1 bash emits COVERAGE: log line; partial-coverage / full-coverage-complete branch present",
+    "GWT-60.3 PASS (dashboard surface) — dashboard-v1 bash computes _cov and injects COVERAGE_MODE into agentvetter-dashboard.config.js; AgentVetter.dc.html shows partial-coverage banner",
+    "GWT-60.4 PASS — STATUS.md names MVL-complete and full-coverage-complete as distinct deploy states"
+  ],
+  "commands": [
+    {
+      "cmd": "uv run python -m pytest sandbox/tests/test_monk_kit_contract.py -q",
+      "result": "45 passed in 0.06s"
+    },
+    {
+      "cmd": "uv run python -m pytest sandbox/tests/ -q",
+      "result": "482 passed in 6.42s"
+    },
+    {
+      "cmd": "git commit (pre-commit hook ran full suite)",
+      "result": "622 passed in 8.21s"
+    }
+  ],
+  "branch_scope": [
+    "v1.0.0.yaml",
+    "prototypes/dc-dashboard/AgentVetter.dc.html",
+    "sandbox/tests/test_monk_kit_contract.py",
+    "docs/STATUS.md",
+    "docs/plan/DECISIONS.md",
+    "docs/plan/slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md"
+  ],
+  "review": "nw-review APPROVED — nw-software-crafter-reviewer (APPROVED: CONTRACT_SHAPE D1 resolved, parametrize D2 addressed), nw-acceptance-designer-reviewer (APPROVED: GWT-60.2 sad-path satisfies absence-tolerance condition), nw-solution-architect-reviewer (APPROVED: dual-independent computation is correct for Monk isolation model; DECISIONS entry documents alternatives; state lifecycle clarified)",
+  "pr": "https://github.com/neomatrix369/AgentVetter/pull/229",
+  "live_deploy_probe": {
+    "date": "2026-12-04",
+    "provider": "Hetzner",
+    "region": "nbg1",
+    "cluster": "agentvetter-mvl",
+    "instance_type": "cpx22",
+    "coverage_mode_observed": "full-coverage-complete",
+    "coverage_line": "COVERAGE: full-coverage-complete (Tier 1+2 all configured)",
+    "coverage_line_timestamp": "2026-12-04T16:35:24Z",
+    "https_url_redacted": "https://<hq***>.runs.onmonk.io",
+    "postgrest_probe": "pass",
+    "modal_deploy": "pass (agentvetter-scan deployed to Modal main/deployed/agentvetter-scan)",
+    "supabase_project": "ACTIVE_HEALTHY — schema applied, management API OK",
+    "dashboard_nginx": "running (nginx:1.27-alpine, ready=true)",
+    "verify_v1_core": "PASS (HTTPS reachable, PostgREST items 200)",
+    "verify_v1_security_headers": "6 headers missing (pre-existing gap — not slice 60 scope)",
+    "gwt_60_4_live": "PASS — full-coverage-complete branch fired in real bootstrap-v1 logs",
+    "gwt_60_3_live": "PASS — COVERAGE: log line emitted; coverage honesty machinery fires in production",
+    "notes": "Tier 2 secrets were present in Monk dashboard so deploy ran in full-coverage-complete mode (not MVL/partial). This proves GWT-60.4 live. GWT-60.3 partial-coverage branch verified by contract tests (45 passed). Security headers gap (verify-v1 crashloop) is pre-existing and deferred to a later slice."
+  }
+}

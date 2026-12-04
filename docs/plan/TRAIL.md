@@ -480,3 +480,22 @@ See also PROGRESS.md **Slice groups** and [GATE_CONTRACT.md](GATE_CONTRACT.md).
 - **2026-08-15 amendment:** the "Phase 4 Agent Guard" line above is amended by [ADR-0017](../adr/0017-claude-code-agent-guard-integration.md) — Guard PreToolUse enforcement is reopened as Wave H; Drift/trend, Reconciler/Overmind and the other exclusions remain Won't (A)
 - **Demo/hackathon (Horizon A film):** VO/Remotion (slice 4), film-day claim remediations (slice 16) — reinstate only if a new demo need arises
 - **Frontline FE/BE:** slice 39 Could/deferred — pull in only after full-chain (38)
+
+## Slice 60 — Tier 2+3 Kit Plumbing + Coverage Honesty (2026-12-04)
+
+**Branch:** `slice/60-tier2-tier3-coverage-honesty`
+**Gate Evidence:** `docs/plan/gate-evidence/slice-60.json`
+
+**Summary of changes:**
+- Wired Tier 2 secrets (Snyk, Tessl, Cisco AI Defense) into bootstrap-v1 and dashboard-v1
+- Tier 3 keys (SIE, Alibaba Model Studio, Ossprey) pass through when present; `${VAR:-}` optional pattern ensures absent keys never fail deploy
+- Bootstrap-v1 emits `COVERAGE:` log at deploy time (partial-coverage / full-coverage-complete branch)
+- Dashboard-v1 computes COVERAGE_MODE at startup and injects into `agentvetter-dashboard.config.js`; partial-coverage banner shown in AgentVetter.dc.html when Tier 2 absent
+- STATUS.md distinguishes MVL-complete vs full-coverage-complete as named deploy states
+
+**Non-obvious decisions recorded in DECISIONS.md:**
+- Dual-independent COVERAGE_MODE computation (each container checks its own environment) chosen over Supabase persistence — Monk containers don't share filesystems; Supabase adds coupling for a pure-function boolean; both containers reach deterministic same answer (DECISIONS 2026-12-04)
+- Partial-coverage signal surface = **both** (bootstrap log + dashboard banner) — HITL operator decision (DECISIONS 2026-12-03)
+
+**Gate 4 (nw-review):** APPROVED by nw-software-crafter-reviewer, nw-acceptance-designer-reviewer, nw-solution-architect-reviewer
+**Status:** 🔀 ON BRANCH — `/verify-slice 60` required for COMPLETE verdict
