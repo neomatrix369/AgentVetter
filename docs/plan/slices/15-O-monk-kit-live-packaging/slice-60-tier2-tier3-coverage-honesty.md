@@ -1,6 +1,6 @@
 # Slice 60 — Tier 2+3 Plumbing + Coverage Honesty
 
-> Scenario: Brownfield | MoSCoW: **Should** | Status: 📋 PLANNED
+> Scenario: Brownfield | MoSCoW: **Should** | Status: 🔨 IN PROGRESS
 > Wave: **15-O — Monk Kit Live packaging** (ADR-0001)
 > Depends on: 59 ✅
 > Sources: ADR-0001 full-coverage-complete + open question on partial-coverage signalling · Monk [Local Dashboard](https://docs.monk.io/getting-started/local-dashboard) / [env-scoped secrets](https://docs.monk.io/features/project-organization)
@@ -74,20 +74,20 @@
 - [ ] Tier 3 inventory complete vs ADR (SIE, Model Studio, Ossprey)
 
 ## Before-Checks [GATE]
-- [ ] Branch created
-- [ ] Slice 59 ✅
-- [ ] ADR tier tables re-read
-- [ ] **HITL blocking:** DECISIONS row names partial-coverage **primary** surface (`deploy_summary` | `dashboard` | `both`)
+- [x] Branch created (`slice/60-tier2-tier3-coverage-honesty`)
+- [x] Slice 59 ✅ (VERIFIED 2026-12-03)
+- [x] ADR tier tables re-read (Tier 1/2/3 definitions confirmed)
+- [x] **HITL blocking:** DECISIONS row names partial-coverage **primary** surface = **both** (2026-12-03)
 
 ## TDD Execution
 - Contract tests for secret key lists + honesty string/fixtures; optional Live probes for Tier 2
 - Sequence: RED → GREEN → REFACTOR → VERIFY
 
 ## After-Checks [GATE]
-- [ ] Code committed with `feat(slice-60): ...`
-- [ ] Specification coverage: every GWT clause has ≥1 test or dated VERIFIED probe
+- [x] Code committed with `feat(slice-60): ...`
+- [x] Specification coverage: every GWT clause has ≥1 test or dated VERIFIED probe (GWT-60.1–60.4 all pass)
 - [ ] Complexity evidence for product-code changes: repository-native; policy per quality-gates
-- [ ] Docs: STATUS + env-vars cross-links; honesty language consistent with Live rules
+- [x] Docs: STATUS distinguishes MVL-complete vs full-coverage-complete; honesty language consistent
 
 ### Closing Gates
 - [ ] `nw-at-completeness-check` — AT completeness audit (slice close gate #8)

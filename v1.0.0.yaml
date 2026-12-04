@@ -261,6 +261,18 @@ bootstrap-v1:
           log "Modal tokens absent; skipping Modal setup"
         fi
 
+        # Coverage honesty summary (GWT-60.3 — deploy_summary surface).
+        # Checks the three primary Tier 2 engines; absence means MVL-only coverage.
+        _tier2_absent=""
+        [ -z "${SNYK_TOKEN:-}" ] && _tier2_absent="${_tier2_absent}snyk-token "
+        [ -z "${AI_DEFENSE_API_KEY:-}" ] && _tier2_absent="${_tier2_absent}ai-defense-api-key "
+        [ -z "${TESSL_TOKEN:-}" ] && _tier2_absent="${_tier2_absent}tessl-token "
+        if [ -z "${_tier2_absent}" ]; then
+          log "COVERAGE: full-coverage-complete (Tier 1+2 all configured)"
+        else
+          log "COVERAGE: partial-coverage (MVL-complete; Tier 2 absent: ${_tier2_absent})"
+        fi
+
         log "bootstrap complete; sleeping"
         exec sleep infinity
   connections:
@@ -458,8 +470,11 @@ dashboard-v1:
         chmod -R a+rX "${DOCROOT}"
         # Generate Live config from env vars injected by Monk variables section.
         # (Monk {{ }} template syntax in files: contents is not resolved at runtime.)
-        printf 'window.__AGENTVETTER_CONFIG = {\n  SUPABASE_URL: "%s",\n  SUPABASE_ANON_KEY: "%s",\n};\n' \
-          "${SUPABASE_URL}" "${SUPABASE_ANON_KEY}" \
+        # COVERAGE_MODE: 'full' when all Tier 2 keys present; 'mvl' otherwise (GWT-60.3).
+        _cov="mvl"
+        [ -n "${SNYK_TOKEN:-}" ] && [ -n "${AI_DEFENSE_API_KEY:-}" ] && [ -n "${TESSL_TOKEN:-}" ] && _cov="full"
+        printf 'window.__AGENTVETTER_CONFIG = {\n  SUPABASE_URL: "%s",\n  SUPABASE_ANON_KEY: "%s",\n  COVERAGE_MODE: "%s",\n};\n' \
+          "${SUPABASE_URL}" "${SUPABASE_ANON_KEY}" "${_cov}" \
           > "${DOCROOT}/agentvetter-dashboard.config.js"
         chmod a+r "${DOCROOT}/agentvetter-dashboard.config.js"
         if [ -f "${DOCROOT}/AgentVetter.dc.html" ] && [ ! -f "${DOCROOT}/index.html" ]; then
@@ -521,6 +536,10 @@ dashboard-v1:
       timeout: 900
   permitted-secrets:
     supabase-anon-key: true
+    # Tier 2 keys — optional; presence determines COVERAGE_MODE in config (GWT-60.3).
+    snyk-token: true
+    tessl-token: true
+    ai-defense-api-key: true
   variables:
     supabase-url:
       type: string
@@ -534,6 +553,21 @@ dashboard-v1:
       env: SUPABASE_ANON_KEY
       description: Browser anon key for Live mode (entity-generated).
       value: <- secret("supabase-anon-key")
+    snyk-token:
+      type: string
+      env: SNYK_TOKEN
+      description: Snyk API token; absent → MVL-only coverage mode.
+      value: <- secret("snyk-token")
+    tessl-token:
+      type: string
+      env: TESSL_TOKEN
+      description: Tessl API token; absent → MVL-only coverage mode.
+      value: <- secret("tessl-token")
+    ai-defense-api-key:
+      type: string
+      env: AI_DEFENSE_API_KEY
+      description: Cisco AI Defense API key; absent → MVL-only coverage mode.
+      value: <- secret("ai-defense-api-key")
 
 # MVL verification probe: runs after bootstrap + dashboard are both ready.
 # Requires the Monk secret monk-dashboard-url to be set in the dashboard.

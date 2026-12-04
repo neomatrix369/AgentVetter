@@ -7,6 +7,29 @@
 <script src="./support.js"></script>
 </head>
 <body>
+<!-- GWT-60.3: partial-coverage banner — visible when Tier 2 scanner keys are absent. -->
+<script>
+(function() {
+  var cfg = window.__AGENTVETTER_CONFIG || {};
+  if (cfg.COVERAGE_MODE !== 'full') {
+    var banner = document.createElement('div');
+    banner.id = 'partial-coverage-banner';
+    banner.setAttribute('role', 'status');
+    banner.setAttribute('aria-live', 'polite');
+    banner.style.cssText = [
+      'position:fixed', 'top:0', 'left:0', 'right:0', 'z-index:9999',
+      'background:#FFB020', 'color:#1C1915', 'font-size:13px',
+      'font-family:system-ui,sans-serif', 'padding:6px 16px',
+      'display:flex', 'align-items:center', 'gap:8px'
+    ].join(';');
+    banner.innerHTML = '<strong>Partial coverage</strong> — Tier 2 scanner keys (Snyk, Cisco AI Defense, Tessl) not configured. ' +
+      'Deploy is MVL-complete. Add Tier 2 secrets in the Monk dashboard to reach full-coverage-complete.';
+    document.addEventListener('DOMContentLoaded', function() {
+      document.body.insertBefore(banner, document.body.firstChild);
+    });
+  }
+})();
+</script>
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -485,6 +485,10 @@ as a Monk Kit (Tier 1 MVL = Supabase + Modal; Tier 2/3 scanners per ADR-0001).
 all passed; dashboard HTTPS live; browser DevTools confirmed Supabase PostgREST → 200;
 ADR-0001 Accepted; gate evidence in `gate-evidence/slice-59.json`;
 runbook: `docs/monk-mvl-runbook.md`.
+**Coverage states (slice 60):** Two distinct deploy outcomes:
+- **MVL-complete** — Tier 1 only (Supabase + Modal); Tier 2 scanner keys absent; bootstrap logs `COVERAGE: partial-coverage`; dashboard shows partial-coverage banner.
+- **full-coverage-complete** — Tier 1 + all Tier 2 keys present (Snyk, Cisco AI Defense, Tessl); bootstrap logs `COVERAGE: full-coverage-complete`; dashboard shows no banner.
+Tier 3 keys (SIE, Alibaba Model Studio, Ossprey) are pass-through; absence never fails deploy.
 **Not IMPLEMENTED on `main`** (branch PR pending) — no Kit on `main`; workstation Live path unchanged. Spec:
 [ADR-0001](./adr/0001-monk-deployment-and-packaging.md),
 [phase-O0](./plan/slices/15-O-monk-kit-live-packaging/phase-O0-governance.md),
