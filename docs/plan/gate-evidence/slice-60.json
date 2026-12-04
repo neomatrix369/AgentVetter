@@ -35,5 +35,5 @@
     "docs/plan/slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md"
   ],
   "review": "nw-review APPROVED — nw-software-crafter-reviewer (APPROVED: CONTRACT_SHAPE D1 resolved, parametrize D2 addressed), nw-acceptance-designer-reviewer (APPROVED: GWT-60.2 sad-path satisfies absence-tolerance condition), nw-solution-architect-reviewer (APPROVED: dual-independent computation is correct for Monk isolation model; DECISIONS entry documents alternatives; state lifecycle clarified)",
-  "pr": null
+  "pr": "https://github.com/neomatrix369/AgentVetter/pull/229"
 }
