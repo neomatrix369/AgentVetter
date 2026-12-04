@@ -69,6 +69,44 @@ The hook allows merge commits through automatically. Everything else on `main` i
 
 ---
 
+## Cluster Operations (Monk)
+
+### Teardown sequence (end of a slice)
+
+Always tear down the Hetzner cluster after a slice is verified and its PR is merged,
+to avoid unnecessary billing (~€0.04/hr for a cpx22).
+
+**Use the Monk MCP tools — not the monk CLI.** The CLI is not connected to the same
+daemon state and will fail with auth/connection errors. The MCP tools go through the
+local monk-agent and show an approval prompt at `http://127.0.0.1:7419/`.
+
+**Step 1 — purge the workload** (stops all containers, removes images):
+
+```
+monk_workload_purge  workload=templates/local/agentvetter/prod-v1
+```
+
+**Step 2 — delete the cluster** (terminates the Hetzner VM):
+
+```
+monk_cluster_delete  clusterName=agentvetter-mvl  unlink=true
+```
+
+Approve each step in the Monk dashboard when prompted. Step 1 must complete before Step 2.
+
+### Smoke test targets (cloud-first / local fallback)
+
+When running smoke tests after a deploy, check for a live cluster first:
+
+| Priority | How | When |
+|---|---|---|
+| 1 — cloud | `MONK_DASHBOARD_URL=<url>` env var or `monk_cluster_status` MCP tool | Cluster is up |
+| 2 — local | `file://` URL + mock config written to `prototypes/dc-dashboard/agentvetter-dashboard.config.js` | No cluster |
+
+SM-03 (`sandbox/tests/test_live_dashboard_smoke.py`) implements this automatically.
+
+---
+
 ## PR Composition
 
 When creating or updating a PR with `/create-pr` or `/update-pr`, include a **Checklist**
