@@ -1,6 +1,6 @@
 # Slice 59 — MVL-Complete Monk Deploy Proof (Tier 1)
 
-> Scenario: Brownfield | MoSCoW: **Must** | Status: 📋 PLANNED
+> Scenario: Brownfield | MoSCoW: **Must** | Status: ✅ PASSED
 > Wave: **15-O — Monk Kit Live packaging** (ADR-0001)
 > Depends on: 58 ✅
 > Sources: ADR-0001 Kit v1 MVL-complete · [First Deployment](https://docs.monk.io/getting-started/first-deployment) · [Local Dashboard](https://docs.monk.io/getting-started/local-dashboard) · PoC bootstrap-v1

@@ -14,7 +14,7 @@
 | Wave | Folder | Group | Slices | Outcome |
 |-----:|--------|-------|--------|---------|
 | 19 | [`19-S-…`](slices/19-S-agentvetter-agent-surfaces/) | **S — AgentVetter agent surfaces** | **78** Must | 🔀 on branch |
-| 15 | [`15-O-…`](slices/15-O-monk-kit-live-packaging/) | **O — Monk Kit Live packaging** | **O0** → **58**→**59** Must · **60**–**61** Should · **79** Must | O0 ✅ · 58 ✅ · **59** ✅ VERIFIED (2026-12-03) · **60**–**61** 📋 · **79** 🔀 ON BRANCH (gate PASSED; `/verify-slice` pending) |
+| 15 | [`15-O-…`](slices/15-O-monk-kit-live-packaging/) | **O — Monk Kit Live packaging** | **O0** → **58**→**59** Must · **60**–**61** Should · **79** Must | O0 ✅ · 58 ✅ · 59 ✅ · 60 ✅ · 61 ✅ · 79 ✅ — Wave O complete |
 | 16 | [`16-P-…`](slices/16-P-git-repo-scan/) | **P — Git repo discover + fan-out** | **62**→**64** | ✅ landed main (#145/#146) |
 | 18 | [`18-R-…`](slices/18-R-approved-repo-workflow/) | **R — Approved-repo security workflow** | **65**→**69**/**77** Must · **70**–**71**/**73**–**76** Should · **72** Could | **65–76** ✅ · **77** 🔨 |
 | 12 | [`12-L-…`](slices/12-L-tessl-5-row-expansion/) | **L — Tessl 5-row expansion** | 45 ✅ · 46 ✅ · 47 ✅ · 48 ✅ · 49 ✅ · 50 ✅ · **51** 🔀 · 52 📋 | 45–50 ✅ · **51** 🔀 |
@@ -95,11 +95,11 @@ Wave O slices **58–61** are reserved on [PR #135](https://github.com/neomatrix
 | — | L | 51 | Tessl: Review (Security) (Row 5) | Could | 🔀 ON BRANCH |
 | — | L | 52 | ID Lineage Cross-Reads + UI Side-by-Side | Could | 📋 PLANNED |
 | — | M | **53** | **LLM Usage Tracking + UI Cost Surfacing** | Should | 📋 PLANNED · Wave **13-M** · design: [`docs/design/llm-usage-tracking.md`](../design/llm-usage-tracking.md) · branch docs: `docs/53-llm-usage-tracking-plan` |
-| — | O | **O0** | **Wave O Governance (ADR-0001 Accept + open Qs)** | Must | 📋 PLANNED · [phase-O0-governance](slices/15-O-monk-kit-live-packaging/phase-O0-governance.md) · blocks VERIFIED/merge, not 58 prototyping |
-| — | O | **58** | **Land PoC Monk Kit + Bootstrap Image** | Must | ✅ PASSED · Wave **15-O** · ADR-0001 · [#217](https://github.com/neomatrix369/AgentVetter/pull/217) · branch `slice/58-land-poc-monk-kit` · 34/34 tests · Gate 4 APPROVED |
-| — | O | **59** | **MVL-Complete Monk Deploy Proof (Tier 1)** | Must | 📋 PLANNED · depends 58 · Walking Skeleton |
-| — | O | **60** | **Tier 2+3 Plumbing + Coverage Honesty** | Should | 📋 PLANNED · depends 59 |
-| — | O | **61** | **Monk Docs Coexistence + Operator Honesty** | Should | 📋 PLANNED · depends 58 (VERIFIED wording waits on 59) |
+| — | O | **O0** | **Wave O Governance (ADR-0001 Accept + open Qs)** | Must | ✅ PASSED · ADR-0001 Accepted (2026-12-02) · signalling=both (DECISIONS 2026-12-03) |
+| — | O | **58** | **Land PoC Monk Kit + Bootstrap Image** | Must | ✅ PASSED · Wave **15-O** · ADR-0001 · [#217](https://github.com/neomatrix369/AgentVetter/pull/217) · 34/34 tests · Gate 4 APPROVED |
+| — | O | **59** | **MVL-Complete Monk Deploy Proof (Tier 1)** | Must | ✅ PASSED · VERIFIED Hetzner nbg1 (operator, 2026-12-03) · [#224](https://github.com/neomatrix369/AgentVetter/pull/224) |
+| — | O | **60** | **Tier 2+3 Plumbing + Coverage Honesty** | Should | ✅ PASSED · nw-review APPROVED · [#229](https://github.com/neomatrix369/AgentVetter/pull/229) · SM-01/02/03 smoke tests |
+| — | O | **61** | **Monk Docs Coexistence + Operator Honesty** | Should | ✅ PASSED · all 3 reviewers APPROVED · [#232](https://github.com/neomatrix369/AgentVetter/pull/232) |
 | — | H-ss | 40 | `tripwire scan --type <skill\|mcp>` filter | Must | ✅ PASSED (2026-08-17) |
 
 ### Landed / parked (not the current queue)
@@ -236,14 +236,14 @@ Wave H product stubs live under `slices/08-H-frontline-agent-hooks/`. Governance
 ### O — Monk Kit Live packaging
 | # | Slice | MoSCoW | Status | Started | Completed | Est. time |
 |---|-------|--------|--------|---------|-----------|-----------|
-| O0 | [phase-O0-governance](slices/15-O-monk-kit-live-packaging/phase-O0-governance.md) | Must | 📋 PLANNED | — | — | ~25 min |
+| O0 | [phase-O0-governance](slices/15-O-monk-kit-live-packaging/phase-O0-governance.md) | Must | ✅ PASSED | 2026-12-02 | 2026-12-05 | ~25 min |
 | 58 | [slice-58-land-poc-monk-kit](slices/15-O-monk-kit-live-packaging/slice-58-land-poc-monk-kit.md) | Must | ✅ PASSED | 2026-11-25 | 2026-11-26 | ~50 min |
-| 59 | [slice-59-mvl-monk-deploy-proof](slices/15-O-monk-kit-live-packaging/slice-59-mvl-monk-deploy-proof.md) | Must | ✅ VERIFIED | 2026-12-03 | 2026-12-03 | ~50 min [Walking Skeleton] |
-| 60 | [slice-60-tier2-tier3-coverage-honesty](slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md) | Should | ✅ VERIFIED (gate PASSED · nw-review APPROVED · PR #229) | 2026-12-04 | 2026-12-04 | ~50 min |
+| 59 | [slice-59-mvl-monk-deploy-proof](slices/15-O-monk-kit-live-packaging/slice-59-mvl-monk-deploy-proof.md) | Must | ✅ PASSED | 2026-12-03 | 2026-12-03 | ~50 min [Walking Skeleton] |
+| 60 | [slice-60-tier2-tier3-coverage-honesty](slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md) | Should | ✅ PASSED (gate PASSED · nw-review APPROVED · PR #229) | 2026-12-04 | 2026-12-04 | ~50 min |
 | 61 | [slice-61-monk-docs-coexistence](slices/15-O-monk-kit-live-packaging/slice-61-monk-docs-coexistence.md) | Should | ✅ PASSED (gate PASSED · all 3 reviewers APPROVED · PR #232) | 2026-12-04 | 2026-12-04 | ~3 min |
-| 79 | [slice-79-security-hardening](slices/15-O-monk-kit-live-packaging/slice-79-security-hardening.md) | Must | 🔀 ON BRANCH (gate PASSED; `/verify-slice` pending) | — | — | ~25 min |
+| 79 | [slice-79-security-hardening](slices/15-O-monk-kit-live-packaging/slice-79-security-hardening.md) | Must | ✅ PASSED | — | 2026-12-03 | ~25 min |
 
-**Group note:** ADR-0001 Proposed + PoC on `nooga/…/feat/monk-live-supabase-modal-kit`. **O0** = governance (Accept + open Qs); blocks VERIFIED/merge, not 58 prototyping. Capsules / Monk CI/CD / registry = Won't for O. Slice **79** = security hardening (Monk integration review — redact.py gaps).
+**Group note:** ADR-0001 Accepted (2026-12-02). **Wave O complete** — O0 + slices 58–61 + 79 all ✅ PASSED. Capsules / Monk CI/CD / registry = Won't for O.
 ### P — Git repo discover + fan-out
 | # | Slice | MoSCoW | Status | Started | Completed | Est. time |
 |---|-------|--------|--------|---------|-----------|-----------|
