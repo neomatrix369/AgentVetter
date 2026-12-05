@@ -1,6 +1,6 @@
 # Slice 60 — Tier 2+3 Plumbing + Coverage Honesty
 
-> Scenario: Brownfield | MoSCoW: **Should** | Status: 🔨 IN PROGRESS
+> Scenario: Brownfield | MoSCoW: **Should** | Status: ✅ PASSED
 > Wave: **15-O — Monk Kit Live packaging** (ADR-0001)
 > Depends on: 59 ✅
 > Sources: ADR-0001 full-coverage-complete + open question on partial-coverage signalling · Monk [Local Dashboard](https://docs.monk.io/getting-started/local-dashboard) / [env-scoped secrets](https://docs.monk.io/features/project-organization)

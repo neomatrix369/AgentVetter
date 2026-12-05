@@ -1,6 +1,6 @@
 # Slice 58 — Land PoC Monk Kit + Bootstrap Image
 
-> Scenario: Brownfield | MoSCoW: **Must** | Status: 📋 PLANNED
+> Scenario: Brownfield | MoSCoW: **Must** | Status: ✅ PASSED
 > Wave: **15-O — Monk Kit Live packaging** (ADR-0001)
 > Depends on: none
 > Sources: `docs/adr/0001-monk-deployment-and-packaging.md` · PoC `nooga/tripwire@feat/monk-live-supabase-modal-kit` · [Monk Package Ecosystem](https://docs.monk.io/features/service-templates)

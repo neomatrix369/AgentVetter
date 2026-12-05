@@ -93,7 +93,7 @@ Groups are ordered by when the wave ran (or will run), not by slice number.
 | 9 | [`slices/09-I-landing-intro-restyle/`](slices/09-I-landing-intro-restyle/) | **I — Landing Intro + Visual Refresh** | 41 ✅ · **43** ✅ | [#96](https://github.com/neomatrix369/AgentVetter/pull/96) |
 | 10 | [`slices/10-J-dashboard-data-quality/`](slices/10-J-dashboard-data-quality/) | **J — Dashboard Data Quality Fixes** | 42 ✅ A1–A13 ([#98](https://github.com/neomatrix369/AgentVetter/pull/98)) · **A14–A15** 🔀 quality tabs | `slice/42-quality-score-tabs` |
 | 11 | [`slices/11-K-docs-ux-plain-language/`](slices/11-K-docs-ux-plain-language/) | **K — Docs UX plain language + compaction** | **44** 🔀 | — |
-| 15 | [`slices/15-O-monk-kit-live-packaging/`](slices/15-O-monk-kit-live-packaging/) | **O — Monk Kit Live packaging** | **O0** → **58**→**59** Must · **60**–**61** Should | 📋 plan-only · ADR-0001 + PoC |
+| 15 | [`slices/15-O-monk-kit-live-packaging/`](slices/15-O-monk-kit-live-packaging/) | **O — Monk Kit Live packaging** | **O0** → **58**→**59** Must · **60**–**61** Should · **79** Must | ✅ Wave O complete (O0+58–61+79 all PASSED) |
 | 16 | [`slices/16-P-git-repo-scan/`](slices/16-P-git-repo-scan/) | **P — Git repo discover + fan-out** | **62**→**64** | ✅ landed `main` (#145/#146); formal gate-evidence close optional |
 | 17 | [`slices/17-Q-ci-hygiene/`](slices/17-Q-ci-hygiene/) | **Q — CI hygiene** | (reserved empty) | 📋 placeholder folder only |
 | 18 | [`slices/18-R-approved-repo-workflow/`](slices/18-R-approved-repo-workflow/) | **R — Approved-repo security workflow** | **65**→**69** Must · **70**–**71**/**73**–**76** Should · **72** Could | ✅ **65–76** on `main` |
@@ -368,12 +368,12 @@ Audit report: [`docs/plan/docs-gap-bridge-audit.md`](docs-gap-bridge-audit.md).
 
 | # | File | Name | MoSCoW | Status | Depends on | Issue | Read time |
 |---|------|------|--------|--------|------------|-------|-----------|
-| O0 | [phase-O0-governance](slices/15-O-monk-kit-live-packaging/phase-O0-governance.md) | Wave O Governance (ADR Accept + open Qs) | Must | 📋 | none | — | ~2 min |
-| 58 | [slice-58-land-poc-monk-kit](slices/15-O-monk-kit-live-packaging/slice-58-land-poc-monk-kit.md) | Land PoC Monk Kit + Bootstrap Image | Must | 📋 | none (O0 blocks merge, not prototyping) | — | ~4 min |
-| 59 | [slice-59-mvl-monk-deploy-proof](slices/15-O-monk-kit-live-packaging/slice-59-mvl-monk-deploy-proof.md) | MVL-Complete Monk Deploy Proof (Tier 1) | Must | 📋 | 58; O0 Accept before VERIFIED | — | ~5 min |
-| 60 | [slice-60-tier2-tier3-coverage-honesty](slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md) | Tier 2+3 Plumbing + Coverage Honesty | Should | 📋 | 59; signalling DECISIONS (O0 or Before-Check) | — | ~4 min |
+| O0 | [phase-O0-governance](slices/15-O-monk-kit-live-packaging/phase-O0-governance.md) | Wave O Governance (ADR Accept + open Qs) | Must | ✅ | none | — | ~2 min |
+| 58 | [slice-58-land-poc-monk-kit](slices/15-O-monk-kit-live-packaging/slice-58-land-poc-monk-kit.md) | Land PoC Monk Kit + Bootstrap Image | Must | ✅ | none (O0 blocks merge, not prototyping) | [#217](https://github.com/neomatrix369/AgentVetter/pull/217) | ~4 min |
+| 59 | [slice-59-mvl-monk-deploy-proof](slices/15-O-monk-kit-live-packaging/slice-59-mvl-monk-deploy-proof.md) | MVL-Complete Monk Deploy Proof (Tier 1) | Must | ✅ | 58; O0 Accept before VERIFIED | [#224](https://github.com/neomatrix369/AgentVetter/pull/224) | ~5 min |
+| 60 | [slice-60-tier2-tier3-coverage-honesty](slices/15-O-monk-kit-live-packaging/slice-60-tier2-tier3-coverage-honesty.md) | Tier 2+3 Plumbing + Coverage Honesty | Should | ✅ | 59; signalling DECISIONS (O0 or Before-Check) | [#229](https://github.com/neomatrix369/AgentVetter/pull/229) | ~4 min |
 | 61 | [slice-61-monk-docs-coexistence](slices/15-O-monk-kit-live-packaging/slice-61-monk-docs-coexistence.md) | Monk Docs Coexistence + Operator Honesty | Should | ✅ | 58 (VERIFIED claims wait on 59) | [#232](https://github.com/neomatrix369/AgentVetter/pull/232) | ~3 min |
-| 79 | [slice-79-security-hardening](slices/15-O-monk-kit-live-packaging/slice-79-security-hardening.md) | Security Hardening from Monk Integration Review | Must | 🔀 ON BRANCH | 58 | — | ~25 min |
+| 79 | [slice-79-security-hardening](slices/15-O-monk-kit-live-packaging/slice-79-security-hardening.md) | Security Hardening from Monk Integration Review | Must | ✅ | 58 | [#228](https://github.com/neomatrix369/AgentVetter/pull/228) | ~25 min |
 ## Wave 16-P — Git repo discover + fan-out
 
 **Group letter P** (after N; **O** reserved for Monk Kit on `docs/monk-kit-wave-o`, slices 58–61). Folder: [`slices/16-P-git-repo-scan/`](slices/16-P-git-repo-scan/).

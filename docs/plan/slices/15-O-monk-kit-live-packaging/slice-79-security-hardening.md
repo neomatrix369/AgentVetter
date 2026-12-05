@@ -1,6 +1,6 @@
 # Slice 79 — Security Hardening from Monk Integration Review
 
-> Scenario: Brownfield | MoSCoW: **Must** | Status: 🔀 ON BRANCH (`fix/slice-79-gate-closure`; gate validator PASSED; `/verify-slice` pending)
+> Scenario: Brownfield | MoSCoW: **Must** | Status: ✅ PASSED
 > Wave: **15-O — Monk Kit Live packaging** (ADR-0001)
 > Depends on: 58 ✅ (Kit files exist; sandbox/ present)
 > Sources: Security audit 2026-11-23 · `sandbox/redact.py` · `db/schema.sql` RLS

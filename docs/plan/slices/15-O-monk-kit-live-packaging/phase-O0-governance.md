@@ -103,7 +103,8 @@ Before O0 governance work can proceed, the local Monk installation must be clean
 - [ ] `/verify-slice` N/A for phase-only — close via TRAIL/PROGRESS + DECISIONS
 
 ## Gate Status
-📋 PLANNED
+✅ PASSED
+<!-- updated: 2026-12-05; GWT-O0.1: ADR-0001 Accepted (2026-12-02); GWT-O0.2: signalling=both (DECISIONS 2026-12-03, operator); GWT-O0.3/O0.4: trackers reconciled 2026-12-05 -->
 
 ## Session Metrics
 | Metric | Value |
