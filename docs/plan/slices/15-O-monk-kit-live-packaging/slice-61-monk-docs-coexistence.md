@@ -1,6 +1,6 @@
 # Slice 61 — Monk Docs Coexistence + Operator Honesty
 
-> Scenario: Brownfield | MoSCoW: **Should** | Status: 📋 PLANNED
+> Scenario: Brownfield | MoSCoW: **Should** | Status: ✅ PASSED
 > Wave: **15-O — Monk Kit Live packaging** (ADR-0001)
 > Depends on: 58 ✅ (can draft in parallel with 59; must not claim VERIFIED until 59 evidence exists)
 > Sources: ADR-0001 “Coexistence with today’s docs” · [Monk First Deployment](https://docs.monk.io/getting-started/first-deployment) · [Local Dashboard](https://docs.monk.io/getting-started/local-dashboard)
@@ -167,7 +167,8 @@ Reference Cloudflare Pages (not GitHub Pages) for the Live dashboard URL.
 - [ ] `/verify-slice` — holistic evidence verdict COMPLETE (final closing gate)
 
 ## Gate Status
-📋 PLANNED
+✅ PASSED
+<!-- updated: 2026-12-04; commit: 7d20e50; PR: #232; /verify-slice: COMPLETE; all 3 reviewers APPROVED -->
 
 ## Session Metrics
 | Metric | Value |

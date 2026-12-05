@@ -1,0 +1,46 @@
+{
+  "slice": 61,
+  "date": "2026-12-04",
+  "branch": "slice/61-monk-docs-coexistence",
+  "commit": "9669b9a",
+  "verdict": "ON_BRANCH",
+  "gate_status": "ON_BRANCH",
+  "before_checks": [
+    "branch created: slice/61-monk-docs-coexistence",
+    "slice 58 Kit paths verified: MANIFEST exists at repo root",
+    "slice 59 VERIFIED (operator, 2026-12-03) — VERIFIED wording permitted",
+    "git hooks installed: pre-commit, pre-push, post-commit present in .git/hooks/"
+  ],
+  "after_checks": [
+    "GWT-61.1 PASS — QUICKSTART 'Try the demo' (workstation) precedes 'Deploy (Cloud)'; cp .env.example + agentvetter setup still present",
+    "GWT-61.2 PASS — monk-deploy.md exists; references 127.0.0.1:7419 (Monk local dashboard); Option A and Option B paths both described",
+    "GWT-61.3 PASS — honesty grep passes: no 'immediately deployable via Monk' without adjacent VERIFIED; evidence-state labels (VERIFIED, DECIDED, IMPLEMENTED) present in docs",
+    "GWT-61.4 PASS — monk-deployment-choices.md references ADR-0001; docs/README.md references monk-deploy.md; monk-operations.md exists; monk-deploy.md links to monk-operations.md",
+    "No secrets examples with real values in any new doc",
+    "DIVIO separation maintained: explanation / how-to / reference are distinct files with single JTBD each",
+    "STATUS.md updated with slice 61 doc entry"
+  ],
+  "commands": [
+    {
+      "cmd": "uv run python -m pytest sandbox/tests/test_monk_docs_coexistence.py -v",
+      "result": "12 passed in 0.02s (GWT-61.1 through GWT-61.4)"
+    },
+    {
+      "cmd": "uv run python -m pytest sandbox/tests/ -q",
+      "result": "508 passed in 13.92s — no regressions"
+    }
+  ],
+  "complexity_gates": "N/A — docs-only slice; no Python/JS production code changed",
+  "branch_scope": [
+    "docs/explanation/monk-deployment-choices.md",
+    "docs/user-guide/monk-deploy.md",
+    "docs/reference/monk-operations.md",
+    "QUICKSTART.md",
+    "docs/README.md",
+    "docs/STATUS.md",
+    "sandbox/tests/test_monk_docs_coexistence.py",
+    "docs/plan/gate-evidence/slice-61.json"
+  ],
+  "review": "APPROVED — nw-documentarist-reviewer: APPROVED; nw-acceptance-designer-reviewer: APPROVED (BLOCKER fixed: GWT-61.3 test tightened, DECIDED label added to monk-deploy.md); nw-solution-architect-reviewer: APPROVED",
+  "pr": "pending"
+}

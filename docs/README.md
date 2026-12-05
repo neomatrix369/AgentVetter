@@ -21,6 +21,9 @@ Start here: [QUICKSTART](../QUICKSTART.md) · Repo entry: [README](../README.md)
 | Minimum Live (2 accounts) | [QUICKSTART — Live](../QUICKSTART.md#live-advanced) (MVP: Supabase + Modal) | [Setup commands](./user-guide/setup-commands.md#live-environment-bootstrap) |
 | Run a first Live scan | [QUICKSTART — Live](../QUICKSTART.md#live-advanced) | [Setup commands](./user-guide/setup-commands.md) |
 | Maintain Live / re-run | [Setup commands — re-run](./user-guide/setup-commands.md#re-run-and-maintenance-commands) | [When it fails](./user-guide/setup-commands.md#when-it-fails) |
+| Choose a cloud deploy option (Cloudflare / Hetzner) | [Monk deployment choices](./explanation/monk-deployment-choices.md) | [monk-deploy.md](./user-guide/monk-deploy.md) |
+| Deploy on Cloudflare Pages or Hetzner via Monk | [monk-deploy.md](./user-guide/monk-deploy.md) | [monk-operations.md](./reference/monk-operations.md) |
+| Operate or tear down a Monk cluster | [monk-operations.md](./reference/monk-operations.md) | [monk-mvl-runbook.md](./monk-mvl-runbook.md) |
 | Enable optional tiered routing | [Tiered router setup](./user-guide/tiered-router-setup.md) | [`agentvetter route`](./user-guide/setup-commands.md#tiered-router-optional) → [read router results](./user-guide/reading-router-results.md) |
 | Understand results, services, and system shape | [Architecture](./ARCHITECTURE.md) | [Capability status](./STATUS.md) · [ADRs](./adr/README.md) · [router UI](./user-guide/reading-router-results.md) |
 | Claude Code agent hooks | [agent-hooks README](../agent-hooks/README.md) | [frontline output contract](./user-guide/frontline-output-contract.md) · [CONTRIBUTING](../CONTRIBUTING.md) |
@@ -39,6 +42,9 @@ Start here: [QUICKSTART](../QUICKSTART.md) · Repo entry: [README](../README.md)
 | [user-guide/supabase-setup.md](./user-guide/supabase-setup.md) | Supabase project, API keys, schema bootstrap, Data API max rows |
 | [user-guide/modal-setup.md](./user-guide/modal-setup.md) | Modal auth, secrets sync, scan app deploy |
 | [user-guide/tiered-router-setup.md](./user-guide/tiered-router-setup.md) | Optional SIE + Model Studio routing |
+| [explanation/monk-deployment-choices.md](./explanation/monk-deployment-choices.md) | Cloud deploy options: Cloudflare Pages (A) vs Hetzner via Monk (B) |
+| [user-guide/monk-deploy.md](./user-guide/monk-deploy.md) | Step-by-step cloud deploy (Option A or B) |
+| [reference/monk-operations.md](./reference/monk-operations.md) | Ongoing ops: logs, restart, upgrade, teardown, trial expiry |
 | [user-guide/reading-router-results.md](./user-guide/reading-router-results.md) | Pathway strips, Escalated / SIE-only filters, glossary |
 | [user-guide/frontline-output-contract.md](./user-guide/frontline-output-contract.md) | `/av-verify` dual-output table (alias `/tw-verify`; Quality `N/100` + blocked footer + Sources: Tessl / Cisco+Snyk) |
 | [STATUS.md](./STATUS.md) | Evidence-labelled capability claims |
