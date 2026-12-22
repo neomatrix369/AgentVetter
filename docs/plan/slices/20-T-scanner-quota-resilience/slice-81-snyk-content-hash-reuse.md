@@ -20,10 +20,11 @@
 - Backfilling `content_hash` on historical rows — old rows simply have `NULL` and are never reuse candidates
 
 ## Design (settled)
-- **Hash helper** (pure): `workdir_content_hash(workdir) -> str` in `sandbox/scanners.py`. sha256 over the sorted `(relative path, file bytes)` pairs of the acquired workdir (`/tmp/scan-target`). Same content → same hash regardless of file ordering.
+- **Hash helper** (pure): `workdir_content_hash(workdir) -> str` in `sandbox/scanners.py`. sha256 over the sorted `(relative path, file bytes)` pairs of the acquired workdir (`/tmp/scan-target`), skipping the `.git/` directory (clone metadata must not change the hash). Same content → same hash regardless of file ordering.
 - **One schema change**: nullable column `content_hash text` on `scan_run_scanners` in `db/schema.sql`, via the existing idempotent pattern `alter table scan_run_scanners add column if not exists content_hash text;`. `run_snyk` stamps the hash on every new Snyk row it writes.
 - **Reuse injection**: `run_snyk` gains an injected `prior_result` param — a `status='completed'` Snyk row with the same `content_hash` and `item_type`, completed within the last 7 days. `scan_app._scan_item_inner` looks it up with one Supabase query (same pattern as the slice-80 `quota_exhausted` lookup) and passes it via `run_all_scanners`.
 - **Reuse path**: when `prior_result` is present, `run_snyk` returns a row whose detail starts `reused_from:<scan_run_id>` and makes **zero** Snyk calls. The prior run's Snyk findings are re-linked by copying them onto the new run.
+- **No reuse chains**: a row whose detail starts `reused_from:` is never itself a `prior_result`, so the 7-day window always counts from the last *real* Snyk scan.
 - **Never reused**: `unreachable` rows, `snyk_quota_exhausted:` rows (slice 80), missing-credential rows, rows older than 7 days, rows with `NULL` or mismatched `content_hash`.
 - **Dashboard**: the existing `detail` text surfaces `reused_from:…`; no UI change in this slice.
 
@@ -37,7 +38,7 @@
 ## Slice Workflow Bundle
 - Slice name: `slice-81-snyk-content-hash-reuse`
 - Files: `sandbox/scanners.py`, `sandbox/scan_app.py`, `db/schema.sql`, `sandbox/tests/test_scanners_mcp_cli.py` (or sibling Snyk test file), `docs/research/adapters/scanner-output-adapters.md` §2
-- Exit criteria: GWT-81.1–81.4 green; `./scripts/quality-gates.sh` green
+- Exit criteria: GWT-81.1–81.5 green; `./scripts/quality-gates.sh` green
 - Commit pattern: `feat(slice-81): reuse Snyk Agent-Scan result when content hash is unchanged`
 
 ## Branch
@@ -67,6 +68,11 @@
 **Given** a valid `prior_result` causing Snyk reuse
 **When** `run_all_scanners` runs for a skill
 **Then** Cisco and Tessl rows are produced as before
+
+### GWT-81.5 — Reused rows are not reuse candidates
+**Given** a `status='completed'` Snyk row with matching `content_hash` whose detail starts `reused_from:`
+**When** `scan_app` computes `prior_result`
+**Then** that row is skipped in favour of the original real scan, or `None` if it is older than 7 days
 
 ## Before / After checks
 | # | Before | After |

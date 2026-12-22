@@ -25,7 +25,7 @@
 - **No new table, no schema change.** The breaker state is derived from existing `scan_run_scanners` rows: a `Snyk` row with **`status='unreachable'` + `detail` prefixed `snyk_quota_exhausted:`** completed at or after today's 00:00 UTC. Status enum is unchanged, so `db/schema.sql` is untouched.
 - **Detector** (pure): `_snyk_error_is_quota(err) -> bool` beside `_snyk_error_is_auth`; true when `exception` contains `429` **and** `message` contains `Daily usage limit`.
 - **Trip**: in `run_snyk`, if every collected error is quota → row detail `snyk_quota_exhausted: <vendor message>`.
-- **Short-circuit**: `run_snyk` gains an injected `quota_exhausted: bool = False` param; when true it returns the same quota row **without** running the CLI. `scan_app._scan_item_inner` computes it with one Supabase query (same pattern as the Tessl prior-row lookups) and passes it via `run_all_scanners`.
+- **Short-circuit** (Agent-Scan targets only — skill/MCP; package/SCA targets ignore the flag): `run_snyk` gains an injected `quota_exhausted: bool = False` param; when true it returns the same quota row **without** running the CLI. `scan_app._scan_item_inner` computes it with one Supabase query (same pattern as the Tessl prior-row lookups) and passes it via `run_all_scanners`.
 - **Dashboard**: the existing `detail` text surfaces the reason; no UI change in this slice.
 
 ## Output contract
@@ -38,7 +38,7 @@
 ## Slice Workflow Bundle
 - Slice name: `slice-80-snyk-quota-circuit-breaker`
 - Files: `sandbox/scanners.py`, `sandbox/scan_app.py`, `sandbox/tests/test_scanners_mcp_cli.py` (or sibling Snyk test file), `docs/research/adapters/scanner-output-adapters.md` §2
-- Exit criteria: GWT-80.1–80.4 green; `./scripts/quality-gates.sh` green
+- Exit criteria: GWT-80.1–80.5 green; `./scripts/quality-gates.sh` green
 - Commit pattern: `feat(slice-80): stop calling Snyk Agent-Scan after daily quota 429`
 
 ## Branch
@@ -67,6 +67,11 @@
 **Given** `quota_exhausted=True`
 **When** `run_all_scanners` runs for a skill
 **Then** Cisco and Tessl rows are produced as before
+
+### GWT-80.5 — Package (SCA) targets are not tripped
+**Given** `quota_exhausted=True`
+**When** `run_snyk` runs for a package target (`snyk test`)
+**Then** the Snyk SCA CLI still runs and the row is not `snyk_quota_exhausted:`
 
 ## Before / After checks
 | # | Before | After |
