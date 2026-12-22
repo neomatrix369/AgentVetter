@@ -128,3 +128,6 @@ section in the generated body (after Test Results, before Closes):
 
 This mirrors `.github/PULL_REQUEST_TEMPLATE.md` so human-opened and skill-opened PRs
 share the same Checklist structure.
+
+## Reviews (nWave)
+When asked to apply nWave reviewers (`/nw-review`), dispatch an independent read-only reviewer subagent with closed criteria and the real artifacts; never self-review and call it nWave. Read `~/.config/devin/skills/nw-review/SKILL.md` first, report verdict (APPROVE / NEEDS_REVISION / INDETERMINATE), apply blocking findings, then update the PR.
