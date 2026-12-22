@@ -428,7 +428,7 @@ Audit report: [`docs/plan/docs-gap-bridge-audit.md`](docs-gap-bridge-audit.md).
 
 | # | File | Name | MoSCoW | Status | Depends on | Issue | Read time |
 |---|------|------|--------|--------|------------|-------|-----------|
-| 80 | [slice-80-snyk-quota-circuit-breaker](slices/20-T-scanner-quota-resilience/slice-80-snyk-quota-circuit-breaker.md) | Snyk Agent-Scan quota circuit breaker | Must | 📋 | 11, 79 | — | ~3 min |
+| 80 | [slice-80-snyk-quota-circuit-breaker](slices/20-T-scanner-quota-resilience/slice-80-snyk-quota-circuit-breaker.md) | Snyk Agent-Scan quota circuit breaker | Must | ✅ | 11, 79 | — | ~3 min |
 | 81 | [slice-81-snyk-content-hash-reuse](slices/20-T-scanner-quota-resilience/slice-81-snyk-content-hash-reuse.md) | Snyk content-hash result reuse | Should | 📋 | 80 | — | ~3 min |
 
 ## Supporting Artifacts

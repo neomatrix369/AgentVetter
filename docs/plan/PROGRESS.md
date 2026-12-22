@@ -285,7 +285,7 @@ Wave H product stubs live under `slices/08-H-frontline-agent-hooks/`. Governance
 ### T — Scanner quota resilience
 | # | Slice | MoSCoW | Status | Started | Completed | Est. time |
 |---|-------|--------|--------|---------|-----------|-----------|
-| 80 | [slice-80-snyk-quota-circuit-breaker](slices/20-T-scanner-quota-resilience/slice-80-snyk-quota-circuit-breaker.md) | Must | 📋 PLANNED | — | — | ~40 min |
+| 80 | [slice-80-snyk-quota-circuit-breaker](slices/20-T-scanner-quota-resilience/slice-80-snyk-quota-circuit-breaker.md) | Must | ✅ PASSED | 2026-12-22 | 2026-12-22 | ~40 min |
 | 81 | [slice-81-snyk-content-hash-reuse](slices/20-T-scanner-quota-resilience/slice-81-snyk-content-hash-reuse.md) | Should | 📋 PLANNED | — | — | ~40 min |
 
 **Group note:** Wave T answers the live Snyk 429 of 2026-12-22 — the free Agent-Scan daily cap is enforced in Snyk's application layer and not exposed by any API or header. **80** trips a circuit breaker on `snyk_quota_exhausted:` rows (no schema change); **81** adds the one schema change (`scan_run_scanners.content_hash text`, idempotent) and reuses a ≤7-day completed result for unchanged content. No throttling, retry, or token rotation (DECISIONS 2026-12-22).

@@ -1,6 +1,6 @@
 # Slice 80 — Snyk Agent-Scan Quota Circuit Breaker
 
-> Scenario: Brownfield | MoSCoW: **Must** | Status: 🔨 IN PROGRESS
+> Scenario: Brownfield | MoSCoW: **Must** | Status: ✅ PASSED
 > Wave: **20-T — Scanner quota resilience**
 > Depends on: 11 (delta slice; Snyk v0.6 envelope parsing) · 79 ✅ (redaction on scanner rows)
 > Sources: live 429 on 2026-12-22 (`analysis-machine`, "Daily usage limit reached for the public version of Agent-Scan") · token probe 2026-12-22 (see Context)

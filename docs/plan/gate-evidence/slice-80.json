@@ -42,7 +42,7 @@
     "Concurrent in-flight scans may each spend one extra Snyk call before the first quota row lands (documented known bound).",
     "nw-review, /verify-slice, PR, and Modal redeploy are pending outside this slice's implementation scope."
   ],
-  "verdict": "ON_BRANCH",
+  "verdict": "PASSED",
   "spec_path": "docs/plan/slices/20-T-scanner-quota-resilience/slice-80-snyk-quota-circuit-breaker.md",
   "coverage_pct": 95.7,
   "coverage_target": 95,
