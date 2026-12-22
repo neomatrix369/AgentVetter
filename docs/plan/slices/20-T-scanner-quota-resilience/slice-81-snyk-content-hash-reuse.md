@@ -1,6 +1,6 @@
 # Slice 81 — Snyk Content-Hash Result Reuse
 
-> Scenario: Brownfield | MoSCoW: **Should** | Status: 📋 PLANNED
+> Scenario: Brownfield | MoSCoW: **Should** | Status: ✅ PASSED
 > Wave: **20-T — Scanner quota resilience**
 > Depends on: 80 📋 (quota circuit breaker — reused rows must never come from `unreachable`/quota rows)
 > Sources: live 429 on 2026-12-22 (`analysis-machine`, "Daily usage limit reached for the public version of Agent-Scan") · token probe 2026-12-22 (see slice 80 Context)

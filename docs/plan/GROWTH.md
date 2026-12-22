@@ -32,3 +32,18 @@ Tracks per-slice abstractions added, changed, or removed. Append a section for e
 **Modified abstractions:**
 - `run_snyk(..., quota_exhausted)`, `_run_snyk_group`, `run_all_scanners(..., snyk_quota_exhausted)` — flag threaded to Snyk only; package/SCA targets exempt.
 - `docs/research/adapters/scanner-output-adapters.md` §2 — documents the `snyk_quota_exhausted:` detail prefix.
+
+## Slice 81 — Snyk content-hash result reuse (2026-12-22)
+
+**Added abstractions:**
+- `scanners.workdir_content_hash` — pure sha256 over sorted (relative path, file bytes), `.git/` excluded.
+- `scanners.SNYK_REUSED_DETAIL_PREFIX` (`reused_from:`) — honesty marker + reuse-chain exclusion, mirroring `SNYK_QUOTA_DETAIL_PREFIX`.
+- `scanners._snyk_reused_row` — builds the completed reuse row (prior `checks_run`, `reused_from:<scan_run_id>` detail).
+- `scan_app._snyk_reusable_prior` / `_snyk_prior_findings` — one query each for the ≤7-day completed prior row and its Snyk findings (both fail open).
+
+**Modified abstractions:**
+- `run_snyk(..., prior_result)` — reuse path before prechecks (zero Snyk calls); fresh rows stamped `content_hash = <item_type>:<digest>`. Body extracted to `_run_snyk_scan` so `run_snyk` stays a thin dispatch.
+- `_run_snyk_group`, `run_all_scanners(..., snyk_prior_result)` — prior threading to Snyk only.
+- `scan_app._scan_item_inner` — prior lookup + findings re-link (new `scan_run_id`/`item_id`); package targets exempt.
+- `db/schema.sql` — `scan_run_scanners.content_hash text` (idempotent `add column if not exists`).
+- `docs/research/adapters/scanner-output-adapters.md` §2 — documents the `reused_from:` detail prefix and the stamped hash format.
