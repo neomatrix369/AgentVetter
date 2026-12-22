@@ -30,7 +30,12 @@ if str(_SANDBOX_DIR) not in sys.path:
     sys.path.insert(0, str(_SANDBOX_DIR))
 
 from redact import redact_row  # noqa: E402
-from scanners import TESSL_SOURCES, run_all_scanners, scanner_subprocess_env  # noqa: E402
+from scanners import (  # noqa: E402
+    SNYK_QUOTA_DETAIL_PREFIX,
+    TESSL_SOURCES,
+    run_all_scanners,
+    scanner_subprocess_env,
+)
 
 app = modal.App("agentvetter-scan")
 
@@ -181,7 +186,7 @@ def _snyk_quota_exhausted_today(supabase, now: datetime | None = None) -> bool:
             .select("id")
             .eq("scanner_source", "Snyk")
             .eq("status", "unreachable")
-            .like("detail", "snyk_quota_exhausted:%")
+            .like("detail", f"{SNYK_QUOTA_DETAIL_PREFIX}%")
             .gte("completed_at", day_start.isoformat())
             .limit(1)
             .execute()

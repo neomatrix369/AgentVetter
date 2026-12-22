@@ -174,6 +174,9 @@ def _snyk_error_is_auth(err):
     return "Unauthorized" in text and ("401" in text or "SNYK_TOKEN" in text)
 
 
+SNYK_QUOTA_DETAIL_PREFIX = "snyk_quota_exhausted:"
+
+
 def _snyk_error_is_quota(err):
     """True when Snyk reports the Agent-Scan public daily usage cap (429)."""
     return (
@@ -746,8 +749,8 @@ def _snyk_precheck_rows(workdir, item_type, quota_exhausted):
         return [
             _unreachable(
                 source,
-                "snyk_quota_exhausted: daily Agent-Scan usage limit reached; "
-                "skipped until 00:00 UTC",
+                SNYK_QUOTA_DETAIL_PREFIX
+                + " daily Agent-Scan usage limit reached; skipped until 00:00 UTC",
             )
         ]
     if item_type != "package":
@@ -767,7 +770,9 @@ def _snyk_collected_error_rows(source, collected_errors, findings, console):
     detail = "; ".join(_snyk_error_message(e) for e in collected_errors)
     quota_only = all(_snyk_error_is_quota(e) for e in collected_errors) and not findings
     if quota_only:
-        return [], [_unreachable(source, "snyk_quota_exhausted: " + detail, console_output=console)]
+        return [], [
+            _unreachable(source, SNYK_QUOTA_DETAIL_PREFIX + " " + detail, console_output=console)
+        ]
     auth_only = all(_snyk_error_is_auth(e) for e in collected_errors) and not findings
     if auth_only:
         return [], [_skipped(source, detail=detail, console_output=console)]

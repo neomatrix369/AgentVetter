@@ -7,11 +7,15 @@
   "commands": [
     {
       "cmd": "cd sandbox && uv run pytest tests/test_snyk_quota_breaker.py -q",
-      "result": "RED first (11 failed: AttributeError/TypeError on _snyk_error_is_quota, quota_exhausted kwarg, _snyk_quota_exhausted_today), then 12 passed"
+      "result": "RED first (11 failed: AttributeError/TypeError on _snyk_error_is_quota, quota_exhausted kwarg, _snyk_quota_exhausted_today), then 22 passed after nw-review rework (wiring, day-window fake-table, mixed-error, boundary tests added)"
     },
     {
       "cmd": "cd sandbox && uv run pytest tests/test_snyk_quota_breaker.py tests/test_scanner_registry.py tests/test_ship_path_coverage.py tests/test_scan_app.py -q",
-      "result": "117 passed (includes 1 fixed assertion in test_scanner_registry: run_snyk now called with quota_exhausted=False)"
+      "result": "127 passed (includes 1 fixed assertion in test_scanner_registry: run_snyk now called with quota_exhausted=False)"
+    },
+    {
+      "cmd": "RED proof — snyk_quota_exhausted= kwarg deleted from _scan_item_inner call",
+      "result": "Both wiring tests failed with KeyError: 'snyk_quota_exhausted' (2 failed, 20 deselected); kwarg restored, not committed"
     },
     {
       "cmd": "./scripts/quality-gates.sh",
@@ -19,7 +23,7 @@
     },
     {
       "cmd": "uv run pytest sandbox/tests/ -q --cov=sandbox --cov-branch --cov-fail-under=95",
-      "result": "517 passed, 3 skipped; TOTAL line coverage 95.7% (gate >=95)"
+      "result": "527 passed, 3 skipped; TOTAL line coverage 95.7% (gate >=95)"
     }
   ],
   "coverage_by_gwt": {
@@ -35,7 +39,8 @@
     "3": "db/schema.sql -> unchanged (not touched in diff)"
   },
   "reviews": {
-    "note": "nw-review not yet run — orchestrator Phase 3 (verify-slice / reviewers / PR) pending."
+    "nw-software-crafter-reviewer": "APPROVED (1 low finding D1 — hardcoded quota prefix literal duplicated; fixed by extracting SNYK_QUOTA_DETAIL_PREFIX in scanners.py, consumed by both producer sites and scan_app LIKE pattern)",
+    "nw-acceptance-designer-reviewer": "NEEDS_REVISION -> fixes applied (wiring test through _scan_item_inner, filter-emulating supabase fake for day-window/boundary cases, mixed-error and credential-precedence tests, GWT-80.4 split state vs collaboration), re-review pending."
   },
   "open_items": [
     "00:00 UTC reset hypothesis UNVERIFIED — documented in adapters doc §2; if wrong, first post-reset call re-trips the breaker (one wasted call bound).",
@@ -59,5 +64,5 @@
   "complexity_passed": true,
   "complexity_detail": "run_snyk early-exit block extracted to _snyk_precheck_rows and error mapping to _snyk_collected_error_rows so run_snyk stays within the scanners.py --max-absolute D / --max-average B budget.",
   "static_analysis": "ruff check sandbox: clean; ruff format --check: clean; mypy sandbox: no issues in 4 files (SCANNER_GROUPS annotated list[dict[str, Any]] to satisfy narrowing at the new snyk dispatch branch); bandit/vulture/gitleaks: clean.",
-  "tests": "sandbox 517 passed, 3 skipped; cli 262 passed (local, quality-gates 2026-12-22)."
+  "tests": "sandbox 527 passed, 3 skipped; cli 262 passed (local, quality-gates 2026-12-22). test_snyk_quota_breaker.py: 22 tests."
 }
