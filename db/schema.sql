@@ -98,6 +98,9 @@ alter table scan_run_scanners add column if not exists tessl_run_id text;
 alter table scan_run_scanners add column if not exists tessl_run_id_at timestamptz;
 alter table scan_run_scanners add column if not exists resume_checkpoint jsonb;
 alter table scan_run_scanners add column if not exists upstream_run_ids jsonb;
+-- Slice 81: hash of the scanned workdir bytes ("<item_type>:<sha256>") for
+-- Snyk result reuse. Nullable; historical rows stay NULL and are never candidates.
+alter table scan_run_scanners add column if not exists content_hash text;
 
 create table if not exists findings (
   id                 uuid primary key default gen_random_uuid(),

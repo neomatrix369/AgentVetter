@@ -17,7 +17,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -32,9 +32,11 @@ if str(_SANDBOX_DIR) not in sys.path:
 from redact import redact_row  # noqa: E402
 from scanners import (  # noqa: E402
     SNYK_QUOTA_DETAIL_PREFIX,
+    SNYK_REUSED_DETAIL_PREFIX,
     TESSL_SOURCES,
     run_all_scanners,
     scanner_subprocess_env,
+    workdir_content_hash,
 )
 
 app = modal.App("agentvetter-scan")
@@ -195,6 +197,65 @@ def _snyk_quota_exhausted_today(supabase, now: datetime | None = None) -> bool:
     except Exception as exc:
         print(f"[scan] warning: could not check Snyk quota breaker: {exc}")
         return False
+
+
+_SNYK_REUSE_WINDOW_DAYS = 7
+
+
+def _snyk_reusable_prior(supabase, content_hash: str, now: datetime | None = None) -> dict | None:
+    """Most recent real completed Snyk row for *content_hash* within 7 days.
+
+    Cross-run and global across items (findings are re-stamped with the new
+    item_id, so reuse across items is intended). *content_hash* is the stamped
+    ``<item_type>:<digest>`` value, so item-type match rides on the same
+    predicate. ``reused_from:`` rows are skipped — the window always counts
+    from the last real scan. Unreachable/quota/missing-credential rows are
+    excluded by the ``status='completed'`` predicate; NULL/mismatched hashes
+    by the ``content_hash`` equality. Fails open — a query error returns None.
+    """
+    try:
+        cutoff = (now or datetime.now(UTC)) - timedelta(days=_SNYK_REUSE_WINDOW_DAYS)
+        resp = (
+            supabase.table("scan_run_scanners")
+            .select("scan_run_id,checks_run,content_hash,completed_at,detail")
+            .eq("scanner_source", "Snyk")
+            .eq("status", "completed")
+            .eq("content_hash", content_hash)
+            .gte("completed_at", cutoff.isoformat())
+            .order("completed_at", desc=True)
+            .limit(5)
+            .execute()
+        )
+        for row in resp.data or []:
+            if str(row.get("detail") or "").startswith(SNYK_REUSED_DETAIL_PREFIX):
+                continue
+            return dict(row)
+        return None
+    except Exception as exc:
+        print(f"[scan] warning: could not check Snyk reusable prior: {exc}")
+        return None
+
+
+_FINDINGS_IDENTITY_KEYS = frozenset({"id", "scan_run_id", "item_id", "created_at"})
+
+
+def _snyk_prior_findings(supabase, scan_run_id: str) -> list[dict]:
+    """Prior run's Snyk findings stripped of identity keys for re-linking."""
+    try:
+        resp = (
+            supabase.table("findings")
+            .select("*")
+            .eq("scan_run_id", scan_run_id)
+            .eq("scanner_source", "Snyk")
+            .execute()
+        )
+        return [
+            {k: v for k, v in row.items() if k not in _FINDINGS_IDENTITY_KEYS}
+            for row in resp.data or []
+        ]
+    except Exception as exc:
+        print(f"[scan] warning: could not load prior Snyk findings: {exc}")
+        return []
 
 
 @app.function(
@@ -368,6 +429,16 @@ def _scan_item_inner(
 
     snyk_quota_exhausted = _snyk_quota_exhausted_today(supabase)
 
+    # Slice 81: reuse a recent completed Snyk result for identical content.
+    # Package (SCA) targets are exempt — different product and quota.
+    snyk_prior_result = None
+    snyk_prior_findings: list[dict] = []
+    if item_type != "package":
+        content_hash = f"{item_type}:{workdir_content_hash(workdir)}"
+        snyk_prior_result = _snyk_reusable_prior(supabase, content_hash)
+        if snyk_prior_result is not None:
+            snyk_prior_findings = _snyk_prior_findings(supabase, snyk_prior_result["scan_run_id"])
+
     try:
         results = run_all_scanners(
             workdir=workdir,
@@ -379,7 +450,16 @@ def _scan_item_inner(
             tessl_scenario_resume=tessl_scenario_resume,
             tessl_prior_eval=tessl_prior_eval,
             snyk_quota_exhausted=snyk_quota_exhausted,
+            snyk_prior_result=snyk_prior_result,
         )
+        # Re-link the prior run's Snyk findings onto the new run/item.
+        for finding in snyk_prior_findings:
+            _safe_insert(
+                supabase,
+                "findings",
+                {**finding, "scan_run_id": scan_run_id, "item_id": item_id},
+                "reused Snyk findings insert",
+            )
     except Exception:
         _mark_failed()
         raise
