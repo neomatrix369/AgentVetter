@@ -14,6 +14,7 @@
 | Wave | Folder | Group | Slices | Outcome |
 |-----:|--------|-------|--------|---------|
 | 19 | [`19-S-…`](slices/19-S-agentvetter-agent-surfaces/) | **S — AgentVetter agent surfaces** | **78** Must | 🔀 on branch |
+| 20 | [`20-T-…`](slices/20-T-scanner-quota-resilience/) | **T — Scanner quota resilience** | **80** Must · **81** Should | 📋 plan-only (Snyk daily-quota 429, 2026-12-22) |
 | 15 | [`15-O-…`](slices/15-O-monk-kit-live-packaging/) | **O — Monk Kit Live packaging** | **O0** → **58**→**59** Must · **60**–**61** Should · **79** Must | O0 ✅ · 58 ✅ · 59 ✅ · 60 ✅ · 61 ✅ · 79 ✅ — Wave O complete |
 | 16 | [`16-P-…`](slices/16-P-git-repo-scan/) | **P — Git repo discover + fan-out** | **62**→**64** | ✅ landed main (#145/#146) |
 | 18 | [`18-R-…`](slices/18-R-approved-repo-workflow/) | **R — Approved-repo security workflow** | **65**→**69**/**77** Must · **70**–**71**/**73**–**76** Should · **72** Could | **65–76** ✅ · **77** 🔨 |
@@ -101,6 +102,8 @@ Wave O slices **58–61** are reserved on [PR #135](https://github.com/neomatrix
 | — | O | **60** | **Tier 2+3 Plumbing + Coverage Honesty** | Should | ✅ PASSED · nw-review APPROVED · [#229](https://github.com/neomatrix369/AgentVetter/pull/229) · SM-01/02/03 smoke tests |
 | — | O | **61** | **Monk Docs Coexistence + Operator Honesty** | Should | ✅ PASSED · all 3 reviewers APPROVED · [#232](https://github.com/neomatrix369/AgentVetter/pull/232) |
 | — | H-ss | 40 | `tripwire scan --type <skill\|mcp>` filter | Must | ✅ PASSED (2026-08-17) |
+| — | T | **80** | **Snyk Agent-Scan quota circuit breaker** | Must | 📋 PLANNED · Wave **20-T** · depends 11/79 · branch `slice/80-snyk-quota-circuit-breaker` |
+| — | T | **81** | **Snyk content-hash result reuse** | Should | 📋 PLANNED · Wave **20-T** · depends 80 · branch `slice/81-snyk-content-hash-reuse` |
 
 ### Landed / parked (not the current queue)
 
@@ -278,6 +281,14 @@ Wave H product stubs live under `slices/08-H-frontline-agent-hooks/`. Governance
 | 78 | [slice-78-agent-brand-surfaces](slices/19-S-agentvetter-agent-surfaces/slice-78-agent-brand-surfaces.md) | Must | 🔀 IMPLEMENTED / VERIFIED (unit) on branch | 2026-10-03 | — | ~25 min |
 
 **Group note:** Wave S closes ADR-0018 agent-facing leftovers: skills/remedies/setup prefer `/av-*` while permanent `tw-*` aliases + `~/.tripwire` fallback remain. Slice **78** unit-VERIFIED on `slice/78-agent-brand-surfaces` (formal ✅ after merge).
+
+### T — Scanner quota resilience
+| # | Slice | MoSCoW | Status | Started | Completed | Est. time |
+|---|-------|--------|--------|---------|-----------|-----------|
+| 80 | [slice-80-snyk-quota-circuit-breaker](slices/20-T-scanner-quota-resilience/slice-80-snyk-quota-circuit-breaker.md) | Must | 📋 PLANNED | — | — | ~40 min |
+| 81 | [slice-81-snyk-content-hash-reuse](slices/20-T-scanner-quota-resilience/slice-81-snyk-content-hash-reuse.md) | Should | 📋 PLANNED | — | — | ~40 min |
+
+**Group note:** Wave T answers the live Snyk 429 of 2026-12-22 — the free Agent-Scan daily cap is enforced in Snyk's application layer and not exposed by any API or header. **80** trips a circuit breaker on `snyk_quota_exhausted:` rows (no schema change); **81** adds the one schema change (`scan_run_scanners.content_hash text`, idempotent) and reuses a ≤7-day completed result for unchanged content. No throttling, retry, or token rotation (DECISIONS 2026-12-22).
 
 **Status legend**: [EMOJI_LEGEND.md](EMOJI_LEGEND.md)
 
