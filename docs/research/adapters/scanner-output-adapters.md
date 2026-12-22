@@ -110,7 +110,13 @@ Root = map `absolute_path → ScanPathResult`:
   — sha256 over sorted `(relative path, file bytes)` pairs, `.git/` excluded.
   The `item_type:` prefix lets the single-column lookup enforce both the
   content match and the item type (`scan_run_scanners` has no `item_type`
-  column). Historical `NULL` rows are never reuse candidates.
+  column). Historical `NULL` rows are never reuse candidates. Hashing is
+  fail-open: an unreadable file degrades to no prior and an unstamped row,
+  never a failed scan.
+- `snyk_content_hash_key(item_type, workdir)` is the single source of the
+  `<item_type>:<digest>` format; `scan_app` computes it once and threads it
+  through `run_all_scanners` → `run_snyk` (`content_hash_key`), so the
+  workdir is hashed at most once per scan (never for package targets).
 - The prior run's Snyk findings (`scanner_source='Snyk'`) are re-linked by
   copying them onto the new run with the new `item_id`, so reusing across
   items is safe and intended.

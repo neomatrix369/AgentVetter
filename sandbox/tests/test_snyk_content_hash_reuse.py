@@ -14,6 +14,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
+import pytest
 import scan_app
 import scanners
 
@@ -80,6 +81,53 @@ def test_given_git_dir_when_hashed_then_clone_metadata_ignored(tmp_path) -> None
 
     ### Then
     assert hash_a == hash_b
+
+
+def test_given_dotgit_regular_file_when_hashed_then_included(tmp_path) -> None:
+    """
+    Scenario: A regular file named .git (e.g. a submodule pointer) is scanned
+    content and must change the hash — only a .git *directory* is excluded.
+    Slice: slice-81 — workdir_content_hash .git tightening
+
+    Given two workdirs identical except for the bytes of a regular file
+    named .git,
+    When workdir_content_hash runs on each,
+    Then the digests differ.
+    """
+    ### Given
+    dir_a = tmp_path / "a"
+    dir_b = tmp_path / "b"
+    _write(dir_a, "SKILL.md", b"skill")
+    _write(dir_b, "SKILL.md", b"skill")
+    _write(dir_a, ".git", b"gitdir: ../modules/a")
+    _write(dir_b, ".git", b"gitdir: ../modules/b")
+
+    ### When
+    hash_a = scanners.workdir_content_hash(dir_a)
+    hash_b = scanners.workdir_content_hash(dir_b)
+
+    ### Then
+    assert hash_a != hash_b
+
+
+def test_given_item_type_and_workdir_when_keyed_then_prefixed_digest(tmp_path) -> None:
+    """
+    Scenario: snyk_content_hash_key is the single source for the stamped and
+    looked-up hash format.
+    Slice: slice-81 — SSOT stamp helper
+
+    Given an item_type and a workdir,
+    When snyk_content_hash_key runs,
+    Then it returns '<item_type>:<workdir_content_hash(workdir)>'.
+    """
+    ### Given
+    _write(tmp_path, "SKILL.md", b"content")
+
+    ### When
+    key = scanners.snyk_content_hash_key("skill", tmp_path)
+
+    ### Then
+    assert key == f"skill:{scanners.workdir_content_hash(tmp_path)}"
 
 
 # ---------------------------------------------------------------------------
@@ -199,6 +247,67 @@ def test_given_no_prior_when_run_snyk_then_subprocess_runs_and_hash_stamped(tmp_
     assert rows[0]["status"] == "completed"
     expected = f"skill:{scanners.workdir_content_hash(tmp_path)}"
     assert rows[0]["content_hash"] == expected
+
+
+def test_given_injected_key_when_run_snyk_then_no_recompute(tmp_path) -> None:
+    """
+    Scenario: A caller-supplied content_hash_key is stamped as-is — the workdir
+    is never re-hashed (scan_app already computed it once for the lookup).
+    Slice: slice-81 — injected key short-circuit
+
+    Given workdir_content_hash would raise if called,
+    When run_snyk completes a scan with content_hash_key injected,
+    Then the row carries the injected key.
+    """
+    ### Given
+    payload = {"/tmp": {"error": None, "issues": [], "servers": []}}
+
+    ### When
+    with (
+        patch.dict("os.environ", {"SNYK_TOKEN": "t"}, clear=False),
+        patch.object(scanners, "_which", side_effect=lambda b: b == "uvx"),
+        patch.object(scanners, "_run", return_value=(0, json.dumps(payload), "")),
+        patch.object(
+            scanners, "workdir_content_hash", side_effect=OSError("unreadable")
+        ) as hash_mock,
+    ):
+        _findings, rows = scanners.run_snyk(tmp_path, "skill", content_hash_key="skill:K")
+
+    ### Then
+    hash_mock.assert_not_called()
+    assert rows[0]["content_hash"] == "skill:K"
+
+
+def test_given_valid_prior_when_run_snyk_package_then_normal_sca_scan(tmp_path) -> None:
+    """
+    Scenario: Package (SCA `snyk test`) targets never reuse — a different
+    product and quota — and are never content-hashed.
+    Slice: slice-81 — package exemption
+
+    Given a valid completed prior_result,
+    When run_snyk runs for a package target,
+    Then the Snyk SCA CLI is invoked, no 'reused_from:' row is produced, and
+    the workdir is not hashed.
+    """
+    ### Given
+    prior = {"scan_run_id": "run-old", "checks_run": 7, "content_hash": "package:h"}
+
+    ### When
+    with (
+        patch.dict("os.environ", {"SNYK_TOKEN": "t"}, clear=False),
+        patch.object(
+            scanners, "_snyk_detect_sca_ecosystems", return_value=(["requirements.txt"], [])
+        ),
+        patch.object(scanners, "_which", side_effect=lambda b: b == "snyk"),
+        patch.object(scanners, "_run", return_value=(0, "{}", "")) as run_mock,
+        patch.object(scanners, "workdir_content_hash") as hash_mock,
+    ):
+        _findings, rows = scanners.run_snyk(tmp_path, "package", prior_result=prior)
+
+    ### Then
+    run_mock.assert_called_once()
+    hash_mock.assert_not_called()
+    assert not rows[0].get("detail", "").startswith(scanners.SNYK_REUSED_DETAIL_PREFIX)
 
 
 # ---------------------------------------------------------------------------
@@ -402,12 +511,19 @@ def test_given_prior_result_when_run_all_scanners_skill_then_others_run() -> Non
         patch.object(scanners, "run_cargo_audit", return_value=([], [])),
         patch.object(scanners, "run_ossprey", return_value=([], [])),
     ):
-        result = scanners.run_all_scanners("/w", "skill", "target", snyk_prior_result=prior)
+        result = scanners.run_all_scanners(
+            "/w",
+            "skill",
+            "target",
+            snyk_prior_result=prior,
+            snyk_content_hash_key="skill:K",
+        )
 
     ### Then
     cisco.assert_called_once()
     tessl.assert_called_once()
     assert snyk.call_args.kwargs.get("prior_result") == prior
+    assert snyk.call_args.kwargs.get("content_hash_key") == "skill:K"
     sources = {row["scanner_source"] for row in result["scanner_rows"]}
     assert {"Cisco: static", "Tessl: Review (Quality)"} <= sources
 
@@ -535,7 +651,7 @@ def test_given_reusable_prior_when_scan_item_inner_then_prior_threaded_and_findi
     ### When
     with (
         patch.object(scan_app, "_acquire_target"),
-        patch.object(scan_app, "workdir_content_hash", return_value="H"),
+        patch.object(scan_app, "snyk_content_hash_key", return_value="skill:H"),
         patch.object(
             scan_app,
             "run_all_scanners",
@@ -552,6 +668,7 @@ def test_given_reusable_prior_when_scan_item_inner_then_prior_threaded_and_findi
     ### Then
     passed = run_all.call_args.kwargs["snyk_prior_result"]
     assert passed["scan_run_id"] == "run-old"
+    assert run_all.call_args.kwargs["snyk_content_hash_key"] == "skill:H"
     copied = tables["findings"].inserted
     assert len(copied) == 1
     assert copied[0]["scan_run_id"] == "run-new"
@@ -577,7 +694,7 @@ def test_given_no_prior_when_scan_item_inner_then_none_threaded() -> None:
     ### When
     with (
         patch.object(scan_app, "_acquire_target"),
-        patch.object(scan_app, "workdir_content_hash", return_value="H"),
+        patch.object(scan_app, "snyk_content_hash_key", return_value="skill:H"),
         patch.object(
             scan_app,
             "run_all_scanners",
@@ -593,4 +710,121 @@ def test_given_no_prior_when_scan_item_inner_then_none_threaded() -> None:
 
     ### Then
     assert run_all.call_args.kwargs["snyk_prior_result"] is None
+    assert run_all.call_args.kwargs["snyk_content_hash_key"] == "skill:H"
+    assert tables["findings"].inserted == []
+
+
+def test_given_many_reused_rows_when_lookup_then_real_row_still_found() -> None:
+    """
+    Scenario: The candidate fetch is deep enough that a real scan is found
+    even behind a run of newer 'reused_from:' rows (limit > reuse chains).
+    Slice: slice-81 — GWT-81.5 limit headroom
+
+    Given seven 'reused_from:' rows newer than the original real scan, all
+    with the matching content_hash,
+    When _snyk_reusable_prior runs,
+    Then the original real scan's row is still returned.
+    """
+    ### Given
+    reused = [
+        _prior_row(
+            f"run-reused-{i}",
+            "skill:h",
+            f"2026-12-21T{i:02d}:00:00+00:00",
+            detail="reused_from:run-real",
+        )
+        for i in range(7)
+    ]
+    original = _prior_row("run-real", "skill:h", "2026-12-20T10:00:00+00:00")
+    sb = _supabase_with_prior_rows([*reused, original])
+    now = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
+
+    ### When
+    prior = scan_app._snyk_reusable_prior(sb, "skill:h", now=now)
+
+    ### Then
+    assert prior["scan_run_id"] == "run-real"
+
+
+def test_given_hash_io_error_when_scan_item_inner_then_scan_proceeds_without_prior() -> None:
+    """
+    Scenario: Unreadable workdir content fails open — hashing never leaves a
+    run non-terminal; Snyk runs normally with no prior and no stamp key.
+    Slice: slice-81 — fail-open hashing
+
+    Given snyk_content_hash_key raises OSError for the workdir,
+    When _scan_item_inner runs,
+    Then run_all_scanners is called with snyk_prior_result=None,
+    snyk_content_hash_key=None, and the run completes.
+    """
+    ### Given
+    sb = MagicMock()
+    tables = {"scan_run_scanners": _FakeTable({}), "findings": _FakeTable({})}
+    sb.table.side_effect = lambda name: tables.setdefault(name, _FakeTable({}))
+
+    ### When
+    with (
+        patch.object(scan_app, "_acquire_target"),
+        patch.object(scan_app, "snyk_content_hash_key", side_effect=OSError("unreadable")),
+        patch.object(
+            scan_app,
+            "run_all_scanners",
+            return_value={
+                "findings": [],
+                "scanner_rows": [],
+                "quality_score": None,
+                "overall_status": "complete",
+            },
+        ) as run_all,
+    ):
+        scan_app._scan_item_inner(sb, "t", "skill", "run-new", "item-new", None)
+
+    ### Then
+    assert run_all.call_args.kwargs["snyk_prior_result"] is None
+    assert run_all.call_args.kwargs["snyk_content_hash_key"] is None
+    assert tables["findings"].inserted == []
+
+
+def test_given_run_all_scanners_error_when_scan_item_inner_then_no_findings_relinked() -> None:
+    """
+    Scenario: When the scan fails, no prior findings are re-linked onto the
+    failed run.
+    Slice: slice-81 — wiring (re-link only on success)
+
+    Given a valid prior with a Snyk finding,
+    When run_all_scanners raises during _scan_item_inner,
+    Then the error propagates and no findings rows are inserted.
+    """
+    ### Given
+    prior = _prior_row("run-old", "skill:H", "2026-12-19T10:00:00+00:00")
+    prior_finding = {
+        "id": "f-1",
+        "scan_run_id": "run-old",
+        "item_id": "item-old",
+        "created_at": "2026-12-19T10:00:00+00:00",
+        "severity": "red",
+        "category": "prompt_injection",
+        "message": "injection risk",
+        "scanner_source": "Snyk",
+    }
+    scanner_rows_select = {
+        "scan_run_id,checks_run,content_hash,completed_at,detail": [prior],
+        "id": [],
+    }
+    sb = MagicMock()
+    tables = {
+        "scan_run_scanners": _FakeTable(scanner_rows_select),
+        "findings": _FakeTable({"*": [prior_finding]}),
+    }
+    sb.table.side_effect = lambda name: tables.setdefault(name, _FakeTable({}))
+
+    ### When / Then
+    with (
+        patch.object(scan_app, "_acquire_target"),
+        patch.object(scan_app, "snyk_content_hash_key", return_value="skill:H"),
+        patch.object(scan_app, "run_all_scanners", side_effect=RuntimeError("scanner boom")),
+        pytest.raises(RuntimeError, match="scanner boom"),
+    ):
+        scan_app._scan_item_inner(sb, "t", "skill", "run-new", "item-new", None)
+
     assert tables["findings"].inserted == []

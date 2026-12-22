@@ -36,7 +36,7 @@ from scanners import (  # noqa: E402
     TESSL_SOURCES,
     run_all_scanners,
     scanner_subprocess_env,
-    workdir_content_hash,
+    snyk_content_hash_key,
 )
 
 app = modal.App("agentvetter-scan")
@@ -223,7 +223,7 @@ def _snyk_reusable_prior(supabase, content_hash: str, now: datetime | None = Non
             .eq("content_hash", content_hash)
             .gte("completed_at", cutoff.isoformat())
             .order("completed_at", desc=True)
-            .limit(5)
+            .limit(20)
             .execute()
         )
         for row in resp.data or []:
@@ -431,13 +431,22 @@ def _scan_item_inner(
 
     # Slice 81: reuse a recent completed Snyk result for identical content.
     # Package (SCA) targets are exempt — different product and quota.
+    # Hashing is fail-open: an unreadable file means no prior and no stamp,
+    # never a non-terminal run.
+    snyk_hash_key = None
     snyk_prior_result = None
     snyk_prior_findings: list[dict] = []
     if item_type != "package":
-        content_hash = f"{item_type}:{workdir_content_hash(workdir)}"
-        snyk_prior_result = _snyk_reusable_prior(supabase, content_hash)
-        if snyk_prior_result is not None:
-            snyk_prior_findings = _snyk_prior_findings(supabase, snyk_prior_result["scan_run_id"])
+        try:
+            snyk_hash_key = snyk_content_hash_key(item_type, workdir)
+        except OSError as exc:
+            print(f"[scan] warning: could not hash workdir for Snyk reuse: {exc}")
+        if snyk_hash_key is not None:
+            snyk_prior_result = _snyk_reusable_prior(supabase, snyk_hash_key)
+            if snyk_prior_result is not None:
+                snyk_prior_findings = _snyk_prior_findings(
+                    supabase, snyk_prior_result["scan_run_id"]
+                )
 
     try:
         results = run_all_scanners(
@@ -451,6 +460,7 @@ def _scan_item_inner(
             tessl_prior_eval=tessl_prior_eval,
             snyk_quota_exhausted=snyk_quota_exhausted,
             snyk_prior_result=snyk_prior_result,
+            snyk_content_hash_key=snyk_hash_key,
         )
         # Re-link the prior run's Snyk findings onto the new run/item.
         for finding in snyk_prior_findings:

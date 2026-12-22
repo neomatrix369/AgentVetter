@@ -7,11 +7,11 @@
   "commands": [
     {
       "cmd": "cd sandbox && uv run pytest tests/test_snyk_content_hash_reuse.py -q",
-      "result": "RED first (16 failed: AttributeError on workdir_content_hash / SNYK_REUSED_DETAIL_PREFIX / _snyk_reusable_prior, prior_result kwarg), then 16 passed"
+      "result": "RED first (16 failed: AttributeError on workdir_content_hash / SNYK_REUSED_DETAIL_PREFIX / _snyk_reusable_prior, prior_result kwarg), then 16 passed; hardening round added 7 more (RED on each first) — 23 passed"
     },
     {
       "cmd": "cd sandbox && uv run pytest tests/test_snyk_content_hash_reuse.py tests/test_snyk_quota_breaker.py tests/test_scanner_registry.py -q",
-      "result": "58 passed (includes 1 updated assertion in test_scanner_registry: run_snyk now called with prior_result=None)"
+      "result": "65 passed (includes updated assertions in test_scanner_registry: run_snyk now called with prior_result=None, content_hash_key=None)"
     },
     {
       "cmd": "./scripts/quality-gates.sh",
@@ -35,33 +35,34 @@
     "3": "db/schema.sql -> scan_run_scanners gains nullable content_hash text via idempotent 'add column if not exists'"
   },
   "reviews": {
-    "nw-software-crafter-reviewer": "PENDING (outside implementation scope)",
-    "nw-acceptance-designer-reviewer": "PENDING (outside implementation scope)",
-    "nw-solution-architect-reviewer": "NOT_APPLICABLE (no architecture or component-boundary change)",
+    "nw-software-crafter-reviewer": "APPROVED (independent read-only review 2026-12-22). NOTEs applied in fix commit: snyk_content_hash_key SSOT for stamp+lookup, key injected once (no double hash), fail-open hashing, .git file-vs-dir exclusion, limit 5→20, package exemption + error-path tests.",
+    "nw-acceptance-designer-reviewer": "APPROVED (independent read-only review 2026-12-22). NOTEs applied in fix commit: package exemption test, run_all_scanners-raises → no re-linked findings test.",
+    "nw-solution-architect-reviewer": "APPROVED (independent read-only review 2026-12-22) — applicable: new injected seam (prior_result / content_hash_key) + new scan_app queries (_snyk_reusable_prior, _snyk_prior_findings).",
     "nw-ddd-architect-reviewer": "NOT_APPLICABLE (additive nullable column only; no domain-model change)"
   },
   "open_items": [
     "Stamped content_hash is '<item_type>:<sha256>' because scan_run_scanners has no item_type column — documented in DECISIONS 2026-12-22 and adapters doc §2.",
     "Identical-content scans racing before the first stamped row lands may each call Snyk once (documented known bound).",
     "Reuse bypasses the SNYK_TOKEN/quota prechecks by design — a reused result needs no credentials and spends no quota.",
-    "nw-review, /verify-slice, PR, schema migration apply, and Modal redeploy are pending outside this slice's implementation scope."
+    "Hashing is fail-open at both call sites (OSError → no prior, unstamped rows) — documented in adapters doc §2.",
+    "/verify-slice, PR, schema migration apply, and Modal redeploy are pending outside this slice's implementation scope."
   ],
   "verdict": "PASSED",
   "spec_path": "docs/plan/slices/20-T-scanner-quota-resilience/slice-81-snyk-content-hash-reuse.md",
-  "coverage_pct": 95.7,
+  "coverage_pct": 96.9,
   "coverage_target": 95,
   "coverage_scope": "sandbox package line coverage, pytest --cov=sandbox --cov-branch",
-  "branch_pct": 92.9,
+  "branch_pct": 93.0,
   "branch_target": 85,
   "branch_scope": [
     "sandbox/scanners.py",
     "sandbox/scan_app.py"
   ],
-  "branch_scope_note": "scanners.py branch 92.9%, scan_app.py branch 91.7%; both above the Horizon A 85% branch floor. Gate 3 scoped to slice-owned files per GATE_CONTRACT.md.",
+  "branch_scope_note": "scanners.py branch 93.0%, scan_app.py branch 91.9%; both above the Horizon A 85% branch floor. Gate 3 scoped to slice-owned files per GATE_CONTRACT.md.",
   "complexity_tool": "xenon",
   "complexity_grade": "D budget held",
   "complexity_passed": true,
   "complexity_detail": "run_snyk stays a thin dispatch (reuse short-circuit + hash stamping); scan body moved to _run_snyk_scan so the D budget holds.",
   "static_analysis": "ruff check sandbox: clean; ruff format --check: clean; mypy sandbox: no issues in 9 files (return dict(row) to satisfy no-any-return); bandit/vulture/gitleaks: clean.",
-  "tests": "sandbox suite passed with 3 skips; cli 262 passed (local, quality-gates 2026-12-22). test_snyk_content_hash_reuse.py: 16 tests."
+  "tests": "sandbox suite passed with 3 skips; cli 262 passed (local, quality-gates 2026-12-22). test_snyk_content_hash_reuse.py: 23 tests (16 base + 7 hardening)."
 }

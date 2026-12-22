@@ -192,7 +192,11 @@ def workdir_content_hash(workdir) -> str:
     """
     base = Path(workdir)
     files = sorted(
-        p for p in base.rglob("*") if p.is_file() and ".git" not in p.relative_to(base).parts
+        p
+        for p in base.rglob("*")
+        # Exclude .git only as a *directory* component — a regular file named
+        # .git (submodule pointer) is scanned content and must be hashed.
+        if p.is_file() and ".git" not in p.relative_to(base).parts[:-1]
     )
     digest = hashlib.sha256()
     for path in files:
@@ -201,6 +205,15 @@ def workdir_content_hash(workdir) -> str:
         digest.update(path.read_bytes())
         digest.update(b"\0")
     return digest.hexdigest()
+
+
+def snyk_content_hash_key(item_type: str, workdir) -> str:
+    """SSOT for the stamped/looked-up scan_run_scanners.content_hash value.
+
+    ``<item_type>:<digest>`` — the item-type prefix lets the single-column
+    lookup enforce both predicates (the table has no item_type column).
+    """
+    return f"{item_type}:{workdir_content_hash(workdir)}"
 
 
 def _snyk_error_is_quota(err):
@@ -819,18 +832,32 @@ def _snyk_reused_row(prior_result):
     }
 
 
-def run_snyk(workdir, item_type="mcp_server", quota_exhausted: bool = False, prior_result=None):
+def run_snyk(
+    workdir,
+    item_type="mcp_server",
+    quota_exhausted: bool = False,
+    prior_result=None,
+    content_hash_key: str | None = None,
+):
     # Reuse before any precheck: an identical-content scan within 7 days costs
     # zero Snyk calls, so even the SNYK_TOKEN/quota checks are irrelevant.
-    # Package (SCA `snyk test`) is a different product/quota — never reused.
+    # Package (SCA `snyk test`) is a different product/quota — never reused
+    # and never hashed.
     if prior_result is not None and item_type != "package":
         return [], [_snyk_reused_row(prior_result)]
     findings, rows = _run_snyk_scan(workdir, item_type, quota_exhausted)
     # Stamp "<item_type>:<digest>" so the prior lookup enforces both the workdir
-    # hash and the item type with one column (scan_run_scanners has no item_type).
-    stamped = f"{item_type}:{workdir_content_hash(workdir)}"
-    for row in rows:
-        row["content_hash"] = stamped
+    # hash and the item type with one column. Callers (scan_app) inject the key
+    # they already computed for the lookup; hashing is fail-open so an
+    # unreadable file degrades to an unstamped row, never a failed scan.
+    if content_hash_key is None and item_type != "package":
+        try:
+            content_hash_key = snyk_content_hash_key(item_type, workdir)
+        except OSError:
+            content_hash_key = None
+    if content_hash_key is not None:
+        for row in rows:
+            row["content_hash"] = content_hash_key
     return findings, rows
 
 
@@ -3087,10 +3114,21 @@ def _run_mcp_scanner_group(workdir, item_type, target):
     return findings, rows, None
 
 
-def _run_snyk_group(workdir, item_type, target, quota_exhausted: bool = False, prior_result=None):
+def _run_snyk_group(
+    workdir,
+    item_type,
+    target,
+    quota_exhausted: bool = False,
+    prior_result=None,
+    content_hash_key: str | None = None,
+):
     """Snyk group — runs for every item type; CLI flags vary per *item_type*."""
     findings, rows = run_snyk(
-        workdir, item_type, quota_exhausted=quota_exhausted, prior_result=prior_result
+        workdir,
+        item_type,
+        quota_exhausted=quota_exhausted,
+        prior_result=prior_result,
+        content_hash_key=content_hash_key,
     )
     return findings, rows, None
 
@@ -3154,6 +3192,7 @@ def run_all_scanners(
     tessl_prior_eval=None,
     snyk_quota_exhausted: bool = False,
     snyk_prior_result=None,
+    snyk_content_hash_key: str | None = None,
 ):
     """Run every applicable SCANNER_GROUPS entry, optionally relaying results.
 
@@ -3176,6 +3215,8 @@ def run_all_scanners(
     skill/MCP targets (package SCA targets ignore it).
     *snyk_prior_result* is a completed Snyk row with the same content hash —
     injected by scan_app so Snyk reuses it instead of spending a quota call.
+    *snyk_content_hash_key* is the key scan_app already computed for that
+    lookup — passed down so the workdir is hashed only once per scan.
     """
     findings, scanner_rows = [], []
     quality_score = None
@@ -3201,6 +3242,7 @@ def run_all_scanners(
                 target,
                 quota_exhausted=snyk_quota_exhausted,
                 prior_result=snyk_prior_result,
+                content_hash_key=snyk_content_hash_key,
             )
         else:
             f, r, qs = group["runner"](workdir, item_type, target)
