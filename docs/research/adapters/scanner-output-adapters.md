@@ -74,6 +74,28 @@ Root = map `absolute_path → ScanPathResult`:
 **Severity:** `E*` → red; `W*` → amber (tune per code at VERIFIED).
 **Runtime failures:** `X*` / `error.is_failure` → engine status, not security findings.
 
+**Daily quota circuit breaker (slice 80, VERIFIED live 2026-12-22):**
+
+- Free-tier Agent-Scan enforces a **daily** usage cap in Snyk's application
+  layer (not exposed via API or headers; gateway limits are 6/s · 60/min ·
+  600/h per `principal_id`).
+- A quota rejection arrives as an error envelope with `exception` containing
+  `429` and `message` containing `Daily usage limit`. `run_snyk` maps it to
+  `status='unreachable'` with `detail` prefixed **`snyk_quota_exhausted:`**
+  (vendor message appended) — named, not a generic outage. Auth 401 still
+  maps to `skipped_missing_credential`.
+- Once such a row lands in `scan_run_scanners`, subsequent scans in the same
+  UTC day short-circuit: `run_snyk(quota_exhausted=True)` returns the quota
+  row **without invoking the CLI** (`scan_app._snyk_quota_exhausted_today`
+  derives the flag cross-run from rows with `completed_at >= today 00:00 UTC`;
+  fails open on query error). Package/SCA targets (`snyk test`) are exempt —
+  different product and quota.
+- **Reset hypothesis (UNVERIFIED):** the quota day is assumed to reset at
+  00:00 UTC. If wrong, the first post-reset call 429s and re-trips the
+  breaker — worst case one wasted call.
+- **Known bound:** concurrent scans already in flight when the first quota
+  row lands may each spend one extra call.
+
 **Anchors (PROPOSED):**
 
 - Skill: Anchor A from `servers[i].server.path` (type `skill`) + entity file when `entity_index` set
