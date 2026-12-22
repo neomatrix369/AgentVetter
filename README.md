@@ -85,6 +85,8 @@ disagree or coverage looks incomplete ([ADR-0016](docs/adr/0016-tiered-router-si
 
 Missing Snyk / Cisco / Tessl / Ossprey keys → that scanner reports skipped /
 `needs_setup` / `skipped_missing_credential` rather than claiming a complete scan.
+When Snyk's public Agent-Scan daily quota is used up, its row says `snyk_quota_exhausted:`
+and skill/MCP scans skip Snyk until 00:00 UTC (package SCA scans are unaffected).
 DepShield always runs when the sandbox image includes it (no secret sync).
 When every package scanner is `not_applicable` or skipped (e.g. no Cargo Audit
 and no other engine completed), the card is **NO COVERAGE**, not green.

@@ -484,6 +484,8 @@ Tier 3 keys (SIE, Alibaba Model Studio, Ossprey) are pass-through; absence never
 **VERIFIED (live browser, 2026-12-04):** Playwright SM-03 confirmed `#partial-coverage-banner` absent on live Hetzner cluster (full-coverage-complete mode). Smoke registry: [`docs/smoke-tests/SMOKE-REGISTRY.md`](./smoke-tests/SMOKE-REGISTRY.md) — SM-01 (mock DOM), SM-02 (bash round-trip), SM-03 (Playwright, cloud-first/local fallback).
 **Monk Docs Coexistence (slice 61 ✅, PR #232):** `docs/explanation/monk-deployment-choices.md`, `docs/user-guide/monk-deploy.md`, and `docs/reference/monk-operations.md` on `main` — ADR-0001 cross-linked; workstation Live path remains primary; QUICKSTART `## Deploy (Cloud)` section added.
 **Security hardening (slice 79 ✅, PR #228):** redaction, fail-closed JWTs, stored identifiers hardened.
+
+**Scanner quota resilience (slice 80, IMPLEMENTED, PR #239):** Snyk Agent-Scan daily-quota circuit breaker (`snyk_quota_exhausted:` row detail; skill/MCP only). Not VERIFIED live: the 00:00 UTC reset is an unverified hypothesis and Modal is not yet redeployed.
 Workstation Live path unchanged and primary. Spec: [ADR-0001](./adr/0001-monk-deployment-and-packaging.md), [TRAIL Wave 15-O](./plan/TRAIL.md).
 **Wave P — Git repo discover + fan-out (2026-09-09; package path 2026-09-20):** Group **16-P** (letter after N;
 **O** reserved for Monk Kit plan on `docs/monk-kit-wave-o`). GitHub repo URL (root or

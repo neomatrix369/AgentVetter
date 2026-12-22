@@ -71,7 +71,7 @@ not a second environment-variable schema.
 
 | Key | Required for | Where to get it |
 |-----|--------------|-----------------|
-| `SNYK_TOKEN` | Snyk skill/MCP depth | [Vendor procurement quick-steps](#vendor-procurement-quick-steps) in this file |
+| `SNYK_TOKEN` | Snyk skill/MCP depth (free tier has a daily Agent-Scan cap; once hit, the row detail starts `snyk_quota_exhausted:` and Snyk is skipped until 00:00 UTC) | [Vendor procurement quick-steps](#vendor-procurement-quick-steps) in this file |
 | `SKILL_SCANNER_LLM_API_KEY` | Cisco Skill Scanner `--use-llm` | [Vendor procurement quick-steps](#vendor-procurement-quick-steps) in this file |
 | `SKILL_SCANNER_LLM_MODEL` | Skill LLM routing | [Vendor procurement quick-steps](#vendor-procurement-quick-steps) in this file |
 | `SKILL_SCANNER_LLM_PROVIDER` | Custom / OpenAI-compatible | [Vendor procurement quick-steps](#vendor-procurement-quick-steps) in this file |

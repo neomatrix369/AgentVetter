@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ASCII-only in both, so look-alike Unicode letters are not masked.
 
 ### Added
+- Snyk Agent-Scan daily-quota circuit breaker (slice 80, **IMPLEMENTED**): a quota 429
+  ("Daily usage limit reached") is now recorded as `unreachable` with a detail starting
+  `snyk_quota_exhausted:` instead of a generic outage, and later skill/MCP scans make no
+  Snyk call until 00:00 UTC. Package (`snyk test`) targets and other scanners are
+  unaffected; no schema change. The 00:00 UTC reset is unverified, and needs a Modal
+  redeploy to take effect.
 - Monk Kit PoC (slice 58, ADR-0001): `MANIFEST`, `common.yaml`, `latest.yaml`,
   `v1.0.0.yaml` and a `bootstrap/` image that provisions managed Supabase,
   applies the schema baked in at image build time, deploys Modal from injected
