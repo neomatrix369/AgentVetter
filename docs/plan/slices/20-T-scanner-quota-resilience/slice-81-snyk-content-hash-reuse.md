@@ -22,8 +22,10 @@
 ## Design (settled)
 - **Hash helper** (pure): `workdir_content_hash(workdir) -> str` in `sandbox/scanners.py`. sha256 over the sorted `(relative path, file bytes)` pairs of the acquired workdir (`/tmp/scan-target`), skipping the `.git/` directory (clone metadata must not change the hash). Same content → same hash regardless of file ordering.
 - **One schema change**: nullable column `content_hash text` on `scan_run_scanners` in `db/schema.sql`, via the existing idempotent pattern `alter table scan_run_scanners add column if not exists content_hash text;`. `run_snyk` stamps the hash on every new Snyk row it writes.
-- **Reuse injection**: `run_snyk` gains an injected `prior_result` param — a `status='completed'` Snyk row with the same `content_hash` and `item_type`, completed within the last 7 days. `scan_app._scan_item_inner` looks it up with one Supabase query (same pattern as the slice-80 `quota_exhausted` lookup) and passes it via `run_all_scanners`.
-- **Reuse path**: when `prior_result` is present, `run_snyk` returns a row whose detail starts `reused_from:<scan_run_id>` and makes **zero** Snyk calls. The prior run's Snyk findings are re-linked by copying them onto the new run.
+- **Reuse injection**: `run_snyk` gains an injected `prior_result` param — a `status='completed'` Snyk row with the same `content_hash` and `item_type`, completed within the last 7 days. `scan_app._scan_item_inner` looks it up with one Supabase query (same table/client as the slice-80 lookup; cross-run, time-windowed, global across items — reuse across items is intended because findings are re-stamped with the new `item_id`), plus one query for the prior run's Snyk findings (`scanner_source='Snyk'`) and passes it via `run_all_scanners`.
+- **Reuse path**: when `prior_result` is present, `run_snyk` returns a row with `status='completed'` and `checks_run` copied from `prior_result` (so rollup and run status do not regress), whose detail starts `reused_from:<scan_run_id>` and makes **zero** Snyk calls. The prior run's Snyk findings are re-linked by copying them onto the new run.
+- **Why a second hash**: `items.content_hash` identifies the item; `scan_run_scanners.content_hash` is the hash of the bytes actually scanned (workdir) and can differ from it.
+- **Known bound**: identical-content scans racing before the first hash row lands may each call Snyk once.
 - **No reuse chains**: a row whose detail starts `reused_from:` is never itself a `prior_result`, so the 7-day window always counts from the last *real* Snyk scan.
 - **Never reused**: `unreachable` rows, `snyk_quota_exhausted:` rows (slice 80), missing-credential rows, rows older than 7 days, rows with `NULL` or mismatched `content_hash`.
 - **Dashboard**: the existing `detail` text surfaces `reused_from:…`; no UI change in this slice.
@@ -50,6 +52,7 @@
 **Given** a `status='completed'` Snyk row with the same `content_hash` and `item_type`, completed 3 days ago
 **When** `run_snyk` runs with that row injected as `prior_result`
 **Then** no subprocess is started
+**And** the returned row has `status='completed'` and the prior row's `checks_run`
 **And** the returned row detail starts with `reused_from:<scan_run_id>`
 **And** the new run carries the prior run's Snyk findings
 

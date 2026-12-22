@@ -2,7 +2,7 @@
 
 > Scenario: Brownfield | MoSCoW: **Must** | Status: 📋 PLANNED
 > Wave: **20-T — Scanner quota resilience**
-> Depends on: 11 ✅ (Snyk v0.6 envelope parsing) · 79 ✅ (redaction on scanner rows)
+> Depends on: 11 (delta slice; Snyk v0.6 envelope parsing) · 79 ✅ (redaction on scanner rows)
 > Sources: live 429 on 2026-12-22 (`analysis-machine`, "Daily usage limit reached for the public version of Agent-Scan") · token probe 2026-12-22 (see Context)
 
 ## Session bootstrap
@@ -13,6 +13,8 @@
 - **Why it matters**: Today a quota 429 is reported as `unreachable` (looks like an outage), and every following scan still spends a sandbox run and a Snyk call that is certain to fail.
 - **Evidence (token probe 2026-12-22)**: free-tier org (`/v1/org/{id}/entitlements` all `false`); Agent-Scan gateway limits are 6/s · 60/min · 600/h per `principal_id`; the **daily** Agent-Scan cap is enforced in Snyk's application layer and is **not** exposed by any API or header. Client-side throttling cannot raise it.
 - **Hypothesis (verify in slice)**: the quota day resets at 00:00 UTC. If the first post-reset call still 429s, the breaker re-trips — failure mode is one wasted call, not a missed scan.
+
+- **Known bound**: concurrent scans started before the first quota row lands may each spend one extra call; waste is at most one call per in-flight scan.
 
 ## Non-goals
 - Client-side throttling / token bucket (gateway limits are ~100× above our volume)
@@ -25,7 +27,7 @@
 - **No new table, no schema change.** The breaker state is derived from existing `scan_run_scanners` rows: a `Snyk` row with **`status='unreachable'` + `detail` prefixed `snyk_quota_exhausted:`** completed at or after today's 00:00 UTC. Status enum is unchanged, so `db/schema.sql` is untouched.
 - **Detector** (pure): `_snyk_error_is_quota(err) -> bool` beside `_snyk_error_is_auth`; true when `exception` contains `429` **and** `message` contains `Daily usage limit`.
 - **Trip**: in `run_snyk`, if every collected error is quota → row detail `snyk_quota_exhausted: <vendor message>`.
-- **Short-circuit** (Agent-Scan targets only — skill/MCP; package/SCA targets ignore the flag): `run_snyk` gains an injected `quota_exhausted: bool = False` param; when true it returns the same quota row **without** running the CLI. `scan_app._scan_item_inner` computes it with one Supabase query (same pattern as the Tessl prior-row lookups) and passes it via `run_all_scanners`.
+- **Short-circuit** (Agent-Scan targets only — skill/MCP; package/SCA targets ignore the flag): `run_snyk` gains an injected `quota_exhausted: bool = False` param; when true it returns the same quota row **without** running the CLI. `scan_app._scan_item_inner` computes it with one Supabase query on `scan_run_scanners` (same table/client as the Tessl prior-row lookups, but a cross-run filter: `completed_at >= today 00:00 UTC`, not `scan_run_id`-scoped). The query is global, not per item: the quota belongs to the Snyk principal, so any item's quota row trips the breaker and passes it via `run_all_scanners`.
 - **Dashboard**: the existing `detail` text surfaces the reason; no UI change in this slice.
 
 ## Output contract
