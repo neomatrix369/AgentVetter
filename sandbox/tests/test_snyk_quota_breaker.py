@@ -565,7 +565,7 @@ def test_given_quota_exhausted_when_run_all_scanners_then_snyk_gets_flag() -> No
         patch.object(scanners, "run_cargo_audit", return_value=([], [])),
         patch.object(scanners, "run_ossprey", return_value=([], [])),
     ):
-        scanners.run_all_scanners("/w", "skill", "target", snyk_quota_exhausted=True)
+        scanners.run_all_scanners("/w", "skill", "target", snyk_quota_exhausted=quota_exhausted)
 
     ### Then
     snyk.assert_called_once()
