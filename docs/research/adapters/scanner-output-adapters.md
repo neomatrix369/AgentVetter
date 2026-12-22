@@ -96,6 +96,32 @@ Root = map `absolute_path → ScanPathResult`:
 - **Known bound:** concurrent scans already in flight when the first quota
   row lands may each spend one extra call.
 
+**Content-hash result reuse (slice 81):**
+
+- `run_snyk` accepts an injected `prior_result` — the most recent
+  `status='completed'` Snyk row with the same `content_hash` and item type,
+  completed within the last 7 days (`scan_app._snyk_reusable_prior`; fails
+  open). When present, `run_snyk` returns a `completed` row that copies the
+  prior `checks_run`, starts its detail with **`reused_from:<scan_run_id>`**,
+  and makes **zero** Snyk calls — before the token/quota prechecks, since a
+  reuse needs no credentials and spends no quota.
+- `content_hash` is stamped on every fresh Snyk row as
+  `<item_type>:<sha256>` where the digest is `workdir_content_hash(workdir)`
+  — sha256 over sorted `(relative path, file bytes)` pairs, `.git/` excluded.
+  The `item_type:` prefix lets the single-column lookup enforce both the
+  content match and the item type (`scan_run_scanners` has no `item_type`
+  column). Historical `NULL` rows are never reuse candidates.
+- The prior run's Snyk findings (`scanner_source='Snyk'`) are re-linked by
+  copying them onto the new run with the new `item_id`, so reusing across
+  items is safe and intended.
+- A `reused_from:` row is never itself a candidate, so the 7-day window
+  always counts from the last *real* scan. `unreachable`,
+  `snyk_quota_exhausted:`, missing-credential, stale (>7d), NULL-hash and
+  mismatched-hash rows are all excluded. Package (SCA `snyk test`) targets
+  are exempt — different product and quota.
+- **Known bound:** identical-content scans racing before the first stamped
+  row lands may each call Snyk once.
+
 **Anchors (PROPOSED):**
 
 - Skill: Anchor A from `servers[i].server.path` (type `skill`) + entity file when `entity_index` set
