@@ -3,7 +3,7 @@
   "date": "2026-12-22",
   "branch": "slice/80-snyk-quota-circuit-breaker",
   "commit": "measured on worktree a0b551a + slice changes",
-  "gwt": "GWT-80.1–80.5 (Snyk Agent-Scan daily-quota circuit breaker); live 429 evidence 2026-12-22 (analysis-machine, 'Daily usage limit reached for the public version of Agent-Scan')",
+  "gwt": "GWT-80.1\u201380.5 (Snyk Agent-Scan daily-quota circuit breaker); live 429 evidence 2026-12-22 (analysis-machine, 'Daily usage limit reached for the public version of Agent-Scan')",
   "commands": [
     {
       "cmd": "cd sandbox && uv run pytest tests/test_snyk_quota_breaker.py -q",
@@ -14,12 +14,12 @@
       "result": "127 passed (includes 1 fixed assertion in test_scanner_registry: run_snyk now called with quota_exhausted=False)"
     },
     {
-      "cmd": "RED proof — snyk_quota_exhausted= kwarg deleted from _scan_item_inner call",
+      "cmd": "RED proof \u2014 snyk_quota_exhausted= kwarg deleted from _scan_item_inner call",
       "result": "Both wiring tests failed with KeyError: 'snyk_quota_exhausted' (2 failed, 20 deselected); kwarg restored, not committed"
     },
     {
       "cmd": "./scripts/quality-gates.sh",
-      "result": "PASS — T1 (repo-lint, ruff check, ruff format, mypy, bandit, xenon, vulture, gitleaks) + T2 (pytest+cov, cli tests 262 passed, pip-audit) all green"
+      "result": "PASS \u2014 T1 (repo-lint, ruff check, ruff format, mypy, bandit, xenon, vulture, gitleaks) + T2 (pytest+cov, cli tests 262 passed, pip-audit) all green"
     },
     {
       "cmd": "uv run pytest sandbox/tests/ -q --cov=sandbox --cov-branch --cov-fail-under=95",
@@ -39,11 +39,13 @@
     "3": "db/schema.sql -> unchanged (not touched in diff)"
   },
   "reviews": {
-    "nw-software-crafter-reviewer": "APPROVED (1 low finding D1 — hardcoded quota prefix literal duplicated; fixed by extracting SNYK_QUOTA_DETAIL_PREFIX in scanners.py, consumed by both producer sites and scan_app LIKE pattern)",
-    "nw-acceptance-designer-reviewer": "NEEDS_REVISION -> fixes applied (wiring test through _scan_item_inner, filter-emulating supabase fake for day-window/boundary cases, mixed-error and credential-precedence tests, GWT-80.4 split state vs collaboration), re-review pending."
+    "nw-software-crafter-reviewer": "APPROVED (iteration 2 cross-check). Iteration 1: APPROVED with low finding D1 (quota prefix literal triplicated), fixed via SNYK_QUOTA_DETAIL_PREFIX. Remaining note N1 (low): _scan_item_supabase fake keys on select column 'id'.",
+    "nw-acceptance-designer-reviewer": "APPROVED (iteration 2). Iteration 1 rejected: _scan_item_inner wiring untested (blocker), day-boundary/next-day/mixed-error/no-token gaps (high/medium). All F1-F7 resolved with 10 new tests; CM-A/B/C pass.",
+    "nw-solution-architect-reviewer": "NOT_APPLICABLE (no architecture or component-boundary change)",
+    "nw-ddd-architect-reviewer": "NOT_APPLICABLE (no schema or domain-model change)"
   },
   "open_items": [
-    "00:00 UTC reset hypothesis UNVERIFIED — documented in adapters doc §2; if wrong, first post-reset call re-trips the breaker (one wasted call bound).",
+    "00:00 UTC reset hypothesis UNVERIFIED \u2014 documented in adapters doc \u00a72; if wrong, first post-reset call re-trips the breaker (one wasted call bound).",
     "Concurrent in-flight scans may each spend one extra Snyk call before the first quota row lands (documented known bound).",
     "nw-review, /verify-slice, PR, and Modal redeploy are pending outside this slice's implementation scope."
   ],
