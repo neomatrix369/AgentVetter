@@ -25,6 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ASCII-only in both, so look-alike Unicode letters are not masked.
 
 ### Added
+- Snyk Agent-Scan content-hash result reuse (slice 81, **IMPLEMENTED**): re-scanning
+  byte-identical skill/MCP content within 7 days now returns the last completed Snyk
+  result instead of spending a quota call — the row detail starts
+  `reused_from:<scan_run_id>` and the prior run's Snyk findings are re-linked onto the
+  new run. Adds nullable `scan_run_scanners.content_hash` (idempotent migration);
+  unreachable/quota/skipped and `reused_from:` rows are never reuse candidates, and
+  package (`snyk test`) targets are unaffected. Needs the schema migration applied and
+  a Modal redeploy to take effect.
 - Snyk Agent-Scan daily-quota circuit breaker (slice 80, **IMPLEMENTED**): a quota 429
   ("Daily usage limit reached") is now recorded as `unreachable` with a detail starting
   `snyk_quota_exhausted:` instead of a generic outage, and later skill/MCP scans make no

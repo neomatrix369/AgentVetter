@@ -11,6 +11,7 @@ global flags (--format / --analyzers / --log-level) MUST precede a mode subcomma
 argparse print usage and exit nonzero — AgentVetter maps that stderr to status=unreachable.
 """
 
+import hashlib
 import json
 import os
 import queue
@@ -21,6 +22,7 @@ import tempfile
 import threading
 import time
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 SCAN_TIMEOUT = 240  # leaves headroom under the sandbox's 300s hard timeout
@@ -175,6 +177,43 @@ def _snyk_error_is_auth(err):
 
 
 SNYK_QUOTA_DETAIL_PREFIX = "snyk_quota_exhausted:"
+
+# Rows produced by the slice-81 reuse path are honest about being reused; the
+# prefix also keeps them out of the prior-result candidate set (no chains).
+SNYK_REUSED_DETAIL_PREFIX = "reused_from:"
+
+
+def workdir_content_hash(workdir) -> str:
+    """sha256 over the sorted (relative path, file bytes) pairs of *workdir*.
+
+    ``.git/`` is skipped — clone metadata must not change the hash of the
+    scanned content. Same content → same digest regardless of file ordering;
+    a missing/empty workdir hashes to the digest of no input.
+    """
+    base = Path(workdir)
+    files = sorted(
+        p
+        for p in base.rglob("*")
+        # Exclude .git only as a *directory* component — a regular file named
+        # .git (submodule pointer) is scanned content and must be hashed.
+        if p.is_file() and ".git" not in p.relative_to(base).parts[:-1]
+    )
+    digest = hashlib.sha256()
+    for path in files:
+        digest.update(path.relative_to(base).as_posix().encode())
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def snyk_content_hash_key(item_type: str, workdir) -> str:
+    """SSOT for the stamped/looked-up scan_run_scanners.content_hash value.
+
+    ``<item_type>:<digest>`` — the item-type prefix lets the single-column
+    lookup enforce both predicates (the table has no item_type column).
+    """
+    return f"{item_type}:{workdir_content_hash(workdir)}"
 
 
 def _snyk_error_is_quota(err):
@@ -779,7 +818,50 @@ def _snyk_collected_error_rows(source, collected_errors, findings, console):
     return findings, [_unreachable(source, detail, console_output=console)]
 
 
-def run_snyk(workdir, item_type="mcp_server", quota_exhausted: bool = False):
+def _snyk_reused_row(prior_result):
+    """Row for the reuse path: completed, prior checks_run, honest detail."""
+    return {
+        "scanner_source": "Snyk",
+        "status": "completed",
+        "checks_run": prior_result.get("checks_run") or 0,
+        "detail": (
+            f"{SNYK_REUSED_DETAIL_PREFIX}{prior_result['scan_run_id']}"
+            " identical content — reused Snyk Agent-Scan result (0 Snyk calls)"
+        ),
+        "content_hash": prior_result.get("content_hash"),
+    }
+
+
+def run_snyk(
+    workdir,
+    item_type="mcp_server",
+    quota_exhausted: bool = False,
+    prior_result=None,
+    content_hash_key: str | None = None,
+):
+    # Reuse before any precheck: an identical-content scan within 7 days costs
+    # zero Snyk calls, so even the SNYK_TOKEN/quota checks are irrelevant.
+    # Package (SCA `snyk test`) is a different product/quota — never reused
+    # and never hashed.
+    if prior_result is not None and item_type != "package":
+        return [], [_snyk_reused_row(prior_result)]
+    findings, rows = _run_snyk_scan(workdir, item_type, quota_exhausted)
+    # Stamp "<item_type>:<digest>" so the prior lookup enforces both the workdir
+    # hash and the item type with one column. Callers (scan_app) inject the key
+    # they already computed for the lookup; hashing is fail-open so an
+    # unreadable file degrades to an unstamped row, never a failed scan.
+    if content_hash_key is None and item_type != "package":
+        try:
+            content_hash_key = snyk_content_hash_key(item_type, workdir)
+        except OSError:
+            content_hash_key = None
+    if content_hash_key is not None:
+        for row in rows:
+            row["content_hash"] = content_hash_key
+    return findings, rows
+
+
+def _run_snyk_scan(workdir, item_type="mcp_server", quota_exhausted: bool = False):
     source = "Snyk"
     precheck = _snyk_precheck_rows(workdir, item_type, quota_exhausted)
     if precheck is not None:
@@ -3032,9 +3114,22 @@ def _run_mcp_scanner_group(workdir, item_type, target):
     return findings, rows, None
 
 
-def _run_snyk_group(workdir, item_type, target, quota_exhausted: bool = False):
+def _run_snyk_group(
+    workdir,
+    item_type,
+    target,
+    quota_exhausted: bool = False,
+    prior_result=None,
+    content_hash_key: str | None = None,
+):
     """Snyk group — runs for every item type; CLI flags vary per *item_type*."""
-    findings, rows = run_snyk(workdir, item_type, quota_exhausted=quota_exhausted)
+    findings, rows = run_snyk(
+        workdir,
+        item_type,
+        quota_exhausted=quota_exhausted,
+        prior_result=prior_result,
+        content_hash_key=content_hash_key,
+    )
     return findings, rows, None
 
 
@@ -3096,6 +3191,8 @@ def run_all_scanners(
     tessl_scenario_resume=None,
     tessl_prior_eval=None,
     snyk_quota_exhausted: bool = False,
+    snyk_prior_result=None,
+    snyk_content_hash_key: str | None = None,
 ):
     """Run every applicable SCANNER_GROUPS entry, optionally relaying results.
 
@@ -3116,6 +3213,10 @@ def run_all_scanners(
     *tessl_prior_eval* rehydrates Eval for stale detection or eval-view resume.
     *snyk_quota_exhausted* trips the Snyk Agent-Scan daily-quota breaker for
     skill/MCP targets (package SCA targets ignore it).
+    *snyk_prior_result* is a completed Snyk row with the same content hash —
+    injected by scan_app so Snyk reuses it instead of spending a quota call.
+    *snyk_content_hash_key* is the key scan_app already computed for that
+    lookup — passed down so the workdir is hashed only once per scan.
     """
     findings, scanner_rows = [], []
     quality_score = None
@@ -3140,6 +3241,8 @@ def run_all_scanners(
                 item_type,
                 target,
                 quota_exhausted=snyk_quota_exhausted,
+                prior_result=snyk_prior_result,
+                content_hash_key=snyk_content_hash_key,
             )
         else:
             f, r, qs = group["runner"](workdir, item_type, target)
