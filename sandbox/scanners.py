@@ -21,6 +21,7 @@ import tempfile
 import threading
 import time
 from datetime import UTC, datetime
+from typing import Any
 
 SCAN_TIMEOUT = 240  # leaves headroom under the sandbox's 300s hard timeout
 MAX_CONSOLE_CHARS = 3000  # per-scanner console capture limit for Supabase detail
@@ -171,6 +172,15 @@ def _snyk_error_is_auth(err):
         return "Unauthorized" in msg or "Unauthorized" in exc or "401" in exc
     text = str(err)
     return "Unauthorized" in text and ("401" in text or "SNYK_TOKEN" in text)
+
+
+def _snyk_error_is_quota(err):
+    """True when Snyk reports the Agent-Scan public daily usage cap (429)."""
+    return (
+        isinstance(err, dict)
+        and "429" in str(err.get("exception"))
+        and "Daily usage limit" in str(err.get("message"))
+    )
 
 
 def _snyk_error_message(err):
@@ -724,18 +734,51 @@ def _snyk_cmd(workdir, item_type):
     return None
 
 
-def run_snyk(workdir, item_type="mcp_server"):
+def _snyk_precheck_rows(workdir, item_type, quota_exhausted):
+    """Non-CLI early exits for run_snyk; None means proceed to the CLI."""
     source = "Snyk"
     if not os.environ.get("SNYK_TOKEN"):
-        return [], [_skipped(source)]
-    if item_type == "package":
-        supported, unsupported = _snyk_detect_sca_ecosystems(workdir)
-        # Only skip the CLI when we positively see unsupported-only trees
-        # (e.g. Cargo.toml). Empty/missing workdirs still invoke snyk so exit-3
-        # mapping and tests with mocked paths keep working.
-        if not supported and unsupported:
-            detail = _snyk_package_na_detail(workdir)
-            return [], [_skipped(source, "not_applicable", detail=detail)]
+        return [_skipped(source)]
+    # Agent-Scan targets only: the daily quota lives on the Snyk principal, so
+    # once a quota row lands the breaker skips the CLI until the 00:00 UTC
+    # reset. Package (SCA `snyk test`) is a different product/quota — exempt.
+    if quota_exhausted and item_type != "package":
+        return [
+            _unreachable(
+                source,
+                "snyk_quota_exhausted: daily Agent-Scan usage limit reached; "
+                "skipped until 00:00 UTC",
+            )
+        ]
+    if item_type != "package":
+        return None
+    supported, unsupported = _snyk_detect_sca_ecosystems(workdir)
+    # Only skip the CLI when we positively see unsupported-only trees
+    # (e.g. Cargo.toml). Empty/missing workdirs still invoke snyk so exit-3
+    # mapping and tests with mocked paths keep working.
+    if not supported and unsupported:
+        detail = _snyk_package_na_detail(workdir)
+        return [_skipped(source, "not_applicable", detail=detail)]
+    return None
+
+
+def _snyk_collected_error_rows(source, collected_errors, findings, console):
+    """Map collected path/server errors to a (findings, rows) result."""
+    detail = "; ".join(_snyk_error_message(e) for e in collected_errors)
+    quota_only = all(_snyk_error_is_quota(e) for e in collected_errors) and not findings
+    if quota_only:
+        return [], [_unreachable(source, "snyk_quota_exhausted: " + detail, console_output=console)]
+    auth_only = all(_snyk_error_is_auth(e) for e in collected_errors) and not findings
+    if auth_only:
+        return [], [_skipped(source, detail=detail, console_output=console)]
+    return findings, [_unreachable(source, detail, console_output=console)]
+
+
+def run_snyk(workdir, item_type="mcp_server", quota_exhausted: bool = False):
+    source = "Snyk"
+    precheck = _snyk_precheck_rows(workdir, item_type, quota_exhausted)
+    if precheck is not None:
+        return [], precheck
     cmd = _snyk_cmd(workdir, item_type)
     if cmd is None:
         missing = (
@@ -767,11 +810,7 @@ def run_snyk(workdir, item_type="mcp_server"):
         checks += path_checks
 
     if collected_errors:
-        detail = "; ".join(_snyk_error_message(e) for e in collected_errors)
-        auth_only = all(_snyk_error_is_auth(e) for e in collected_errors) and not findings
-        if auth_only:
-            return [], [_skipped(source, detail=detail, console_output=console)]
-        return findings, [_unreachable(source, detail, console_output=console)]
+        return _snyk_collected_error_rows(source, collected_errors, findings, console)
     # Valid path envelope with zero issues is a completed clean scan (auth + parse OK).
     if findings or checks or paths_seen:
         return findings, [
@@ -2988,9 +3027,9 @@ def _run_mcp_scanner_group(workdir, item_type, target):
     return findings, rows, None
 
 
-def _run_snyk_group(workdir, item_type, target):
+def _run_snyk_group(workdir, item_type, target, quota_exhausted: bool = False):
     """Snyk group — runs for every item type; CLI flags vary per *item_type*."""
-    findings, rows = run_snyk(workdir, item_type)
+    findings, rows = run_snyk(workdir, item_type, quota_exhausted=quota_exhausted)
     return findings, rows, None
 
 
@@ -3009,7 +3048,7 @@ def _run_ossprey_group(workdir, item_type, target):
 # Ordered: skill-only groups (Cisco Skill Scanner, then Tessl), the mcp-only
 # group (Cisco MCP Scanner), then both-type groups (Snyk, DepShield, Cargo Audit,
 # Ossprey last — the RESEARCH-grade malicious-package adapter, credential-gated).
-SCANNER_GROUPS = [
+SCANNER_GROUPS: list[dict[str, Any]] = [
     {"sources": SKILL_SCANNER_SOURCES, "applies_to": "skill", "runner": _run_skill_scanner_group},
     {"sources": TESSL_SOURCES, "applies_to": "skill", "runner": _run_tessl_group},
     {"sources": MCP_SCANNER_SOURCES, "applies_to": "mcp_server", "runner": _run_mcp_scanner_group},
@@ -3051,6 +3090,7 @@ def run_all_scanners(
     on_scanner_progress=None,
     tessl_scenario_resume=None,
     tessl_prior_eval=None,
+    snyk_quota_exhausted: bool = False,
 ):
     """Run every applicable SCANNER_GROUPS entry, optionally relaying results.
 
@@ -3069,6 +3109,8 @@ def run_all_scanners(
     ``blocked``→``queued``→``running``) for partial persist.
     *tessl_scenario_resume* rehydrates Scenario Generation after Modal timeout.
     *tessl_prior_eval* rehydrates Eval for stale detection or eval-view resume.
+    *snyk_quota_exhausted* trips the Snyk Agent-Scan daily-quota breaker for
+    skill/MCP targets (package SCA targets ignore it).
     """
     findings, scanner_rows = [], []
     quality_score = None
@@ -3086,6 +3128,13 @@ def run_all_scanners(
                 resume_checkpoint=tessl_scenario_resume,
                 prior_eval=tessl_prior_eval,
                 on_row_progress=on_scanner_progress,
+            )
+        elif group["runner"] is _run_snyk_group:
+            f, r, qs = _run_snyk_group(
+                workdir,
+                item_type,
+                target,
+                quota_exhausted=snyk_quota_exhausted,
             )
         else:
             f, r, qs = group["runner"](workdir, item_type, target)

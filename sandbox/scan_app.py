@@ -167,6 +167,31 @@ def _safe_rpc(supabase, fn: str, params: dict, context: str) -> None:
         raise _to_runtime_error(exc, context) from exc
 
 
+def _snyk_quota_exhausted_today(supabase, now: datetime | None = None) -> bool:
+    """True when a Snyk quota-exhausted row landed at/after today 00:00 UTC.
+
+    Cross-run and global (not per item): the daily Agent-Scan cap belongs to
+    the Snyk principal, so any scan's `snyk_quota_exhausted:` row trips the
+    breaker. Fails open — a query error leaves Snyk enabled.
+    """
+    try:
+        day_start = (now or datetime.now(UTC)).replace(hour=0, minute=0, second=0, microsecond=0)
+        resp = (
+            supabase.table("scan_run_scanners")
+            .select("id")
+            .eq("scanner_source", "Snyk")
+            .eq("status", "unreachable")
+            .like("detail", "snyk_quota_exhausted:%")
+            .gte("completed_at", day_start.isoformat())
+            .limit(1)
+            .execute()
+        )
+        return bool(resp.data)
+    except Exception as exc:
+        print(f"[scan] warning: could not check Snyk quota breaker: {exc}")
+        return False
+
+
 @app.function(
     image=image,
     secrets=[
@@ -336,6 +361,8 @@ def _scan_item_inner(
     except Exception as exc:
         print(f"[scan] warning: could not load Tessl Eval prior row: {exc}")
 
+    snyk_quota_exhausted = _snyk_quota_exhausted_today(supabase)
+
     try:
         results = run_all_scanners(
             workdir=workdir,
@@ -346,6 +373,7 @@ def _scan_item_inner(
             on_scanner_progress=_on_scanner_progress,
             tessl_scenario_resume=tessl_scenario_resume,
             tessl_prior_eval=tessl_prior_eval,
+            snyk_quota_exhausted=snyk_quota_exhausted,
         )
     except Exception:
         _mark_failed()
