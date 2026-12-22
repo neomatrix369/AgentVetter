@@ -345,7 +345,7 @@ def test_given_group_runners_when_called_directly_then_normalized_triples() -> N
         assert scanners._run_mcp_scanner_group("/w", "mcp_server", "url") == (["f3"], ["r3"], None)
         mcp.assert_called_once_with("/w", "url")
         assert scanners._run_snyk_group("/w", "mcp_server", "url") == (["f4"], ["r4"], None)
-        snyk.assert_called_once_with("/w", "mcp_server")
+        snyk.assert_called_once_with("/w", "mcp_server", quota_exhausted=False)
         assert scanners._run_depshield_group("/w", "skill", "/w") == (["f5"], ["r5"], None)
         dep.assert_called_once_with("/w", "skill")
         assert scanners._run_cargo_audit_group("/w", "package", "/w") == (["f6"], ["r6"], None)

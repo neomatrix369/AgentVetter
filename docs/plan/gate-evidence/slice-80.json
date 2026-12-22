@@ -1,0 +1,70 @@
+{
+  "slice": "slice-80-snyk-quota-circuit-breaker",
+  "date": "2026-12-22",
+  "branch": "slice/80-snyk-quota-circuit-breaker",
+  "commit": "measured on worktree a0b551a + slice changes",
+  "gwt": "GWT-80.1\u201380.5 (Snyk Agent-Scan daily-quota circuit breaker); live 429 evidence 2026-12-22 (analysis-machine, 'Daily usage limit reached for the public version of Agent-Scan')",
+  "commands": [
+    {
+      "cmd": "cd sandbox && uv run pytest tests/test_snyk_quota_breaker.py -q",
+      "result": "RED first (11 failed: AttributeError/TypeError on _snyk_error_is_quota, quota_exhausted kwarg, _snyk_quota_exhausted_today), then 22 passed after nw-review rework (wiring, day-window fake-table, mixed-error, boundary tests added)"
+    },
+    {
+      "cmd": "cd sandbox && uv run pytest tests/test_snyk_quota_breaker.py tests/test_scanner_registry.py tests/test_ship_path_coverage.py tests/test_scan_app.py -q",
+      "result": "127 passed (includes 1 fixed assertion in test_scanner_registry: run_snyk now called with quota_exhausted=False)"
+    },
+    {
+      "cmd": "RED proof \u2014 snyk_quota_exhausted= kwarg deleted from _scan_item_inner call",
+      "result": "Both wiring tests failed with KeyError: 'snyk_quota_exhausted' (2 failed, 20 deselected); kwarg restored, not committed"
+    },
+    {
+      "cmd": "./scripts/quality-gates.sh",
+      "result": "PASS \u2014 T1 (repo-lint, ruff check, ruff format, mypy, bandit, xenon, vulture, gitleaks) + T2 (pytest+cov, cli tests 262 passed, pip-audit) all green"
+    },
+    {
+      "cmd": "uv run pytest sandbox/tests/ -q --cov=sandbox --cov-branch --cov-fail-under=95",
+      "result": "527 passed, 3 skipped; TOTAL line coverage 95.7% (gate >=95)"
+    }
+  ],
+  "coverage_by_gwt": {
+    "GWT-80.1 quota named": "PASS: quota 429 envelope -> unreachable row with detail 'snyk_quota_exhausted: <vendor msg>'; auth 401 still skipped_missing_credential (test_snyk_quota_breaker.py)",
+    "GWT-80.2 breaker makes no call": "PASS: run_snyk(quota_exhausted=True) for skill and mcp_server returns quota row with _run never invoked (mock assert_not_called)",
+    "GWT-80.3 today-only breaker": "PASS: _snyk_quota_exhausted_today gte-filters completed_at at injected today 00:00 UTC (assert gte called with '2026-12-22T00:00:00+00:00'); True on rows, False on empty, False + warning on exception (fail open)",
+    "GWT-80.4 others keep running": "PASS: run_all_scanners(snyk_quota_exhausted=True) on a skill still produces Cisco and Tessl rows; run_snyk receives quota_exhausted=True",
+    "GWT-80.5 package exempt": "PASS: run_snyk(quota_exhausted=True) on package still invokes `snyk test` (mock assert_called_once) and row detail is not quota-prefixed"
+  },
+  "before_after_checks": {
+    "1": "Quota 429 shows as generic unreachable -> detail starts 'snyk_quota_exhausted:' (unit test, mocked _run)",
+    "2": "Each scan after a 429 calls Snyk again -> zero subprocess calls when breaker tripped (mock _run assert_not_called, both item types)",
+    "3": "db/schema.sql -> unchanged (not touched in diff)"
+  },
+  "reviews": {
+    "nw-software-crafter-reviewer": "APPROVED (iteration 2 cross-check). Iteration 1: APPROVED with low finding D1 (quota prefix literal triplicated), fixed via SNYK_QUOTA_DETAIL_PREFIX. Remaining note N1 (low): _scan_item_supabase fake keys on select column 'id'.",
+    "nw-acceptance-designer-reviewer": "APPROVED (iteration 2). Iteration 1 rejected: _scan_item_inner wiring untested (blocker), day-boundary/next-day/mixed-error/no-token gaps (high/medium). All F1-F7 resolved with 10 new tests; CM-A/B/C pass.",
+    "nw-solution-architect-reviewer": "NOT_APPLICABLE (no architecture or component-boundary change)",
+    "nw-ddd-architect-reviewer": "NOT_APPLICABLE (no schema or domain-model change)"
+  },
+  "open_items": [
+    "00:00 UTC reset hypothesis UNVERIFIED \u2014 documented in adapters doc \u00a72; if wrong, first post-reset call re-trips the breaker (one wasted call bound).",
+    "Concurrent in-flight scans may each spend one extra Snyk call before the first quota row lands (documented known bound).",
+    "nw-review, /verify-slice, PR, and Modal redeploy are pending outside this slice's implementation scope."
+  ],
+  "verdict": "PASSED",
+  "spec_path": "docs/plan/slices/20-T-scanner-quota-resilience/slice-80-snyk-quota-circuit-breaker.md",
+  "coverage_pct": 95.7,
+  "coverage_target": 95,
+  "coverage_scope": "sandbox package line coverage (1904 statements, 57 missed), pytest --cov=sandbox --cov-branch",
+  "branch_pct": 92.9,
+  "branch_target": 85,
+  "branch_scope": [
+    "sandbox/scanners.py",
+    "sandbox/scan_app.py"
+  ],
+  "branch_scope_note": "scanners.py branch 92.9% (52 partial), scan_app.py branch 88.7% (7 partial); both above the Horizon A 85% branch floor. Gate 3 scoped to slice-owned files per GATE_CONTRACT.md (operator decision 2026-12-03).",
+  "complexity_tool": "xenon",
+  "complexity_grade": "D budget held",
+  "complexity_passed": true,
+  "complexity_detail": "run_snyk early-exit block extracted to _snyk_precheck_rows and error mapping to _snyk_collected_error_rows so run_snyk stays within the scanners.py --max-absolute D / --max-average B budget.",
+  "static_analysis": "ruff check sandbox: clean; ruff format --check: clean; mypy sandbox: no issues in 4 files (SCANNER_GROUPS annotated list[dict[str, Any]] to satisfy narrowing at the new snyk dispatch branch); bandit/vulture/gitleaks: clean.",
+  "tests": "sandbox 527 passed, 3 skipped; cli 262 passed (local, quality-gates 2026-12-22). test_snyk_quota_breaker.py: 22 tests."
+}

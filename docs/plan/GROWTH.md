@@ -22,3 +22,13 @@ Tracks per-slice abstractions added, changed, or removed. Append a section for e
 - `VERIFIED` appears only adjacent to qualifying anchors (Slice 59 deploy proof / (operator,)).
 - `DECIDED` used for Cloudflare Pages (Option A) — not independently VERIFIED.
 - Workstation Live path remains primary; cloud deploy is additive.
+
+## Slice 80 — Snyk quota circuit breaker (2026-12-22)
+
+**Added abstractions:**
+- `scanners._snyk_error_is_quota` — pure detector for the Agent-Scan daily-cap 429.
+- `scan_app._snyk_quota_exhausted_today` — derives breaker state from today's `scan_run_scanners` rows (no new table).
+
+**Modified abstractions:**
+- `run_snyk(..., quota_exhausted)`, `_run_snyk_group`, `run_all_scanners(..., snyk_quota_exhausted)` — flag threaded to Snyk only; package/SCA targets exempt.
+- `docs/research/adapters/scanner-output-adapters.md` §2 — documents the `snyk_quota_exhausted:` detail prefix.

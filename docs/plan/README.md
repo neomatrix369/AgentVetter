@@ -23,7 +23,7 @@ Horizon A trackers and slice stubs. **Slice files live in wave folders** (execut
 | 17 | [slices/17-Q-ci-hygiene/](slices/17-Q-ci-hygiene/) | **Q — CI hygiene** — reserved empty placeholder |
 | 18 | [slices/18-R-approved-repo-workflow/](slices/18-R-approved-repo-workflow/) | **R — Approved-repo security workflow** (65–75) — coverage ledger · SIE judges · stepper UI 1A · fix/verify/export · gap scanners · **75** operator-visible pipeline |
 | 19 | [slices/19-S-agentvetter-agent-surfaces/](slices/19-S-agentvetter-agent-surfaces/) | **S — AgentVetter agent surfaces** (78) — 🔀 ADR-0018 follow-through |
-| 20 | [slices/20-T-scanner-quota-resilience/](slices/20-T-scanner-quota-resilience/) | **T — Scanner quota resilience** (80–81) — 📋 Snyk daily-quota circuit breaker + content-hash reuse |
+| 20 | [slices/20-T-scanner-quota-resilience/](slices/20-T-scanner-quota-resilience/) | **T — Scanner quota resilience** (80–81) — slice 80 ✅ Snyk daily-quota circuit breaker · slice 81 📋 content-hash reuse |
 
 | Tracker | Role |
 |---------|------|
