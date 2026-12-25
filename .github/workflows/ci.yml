@@ -163,10 +163,15 @@ jobs:
 
   secrets:
     name: Secrets scan (gitleaks — incremental)
-    runs-on: celesto-micro
+    # Runs on GitHub-hosted runner: gitleaks-action@v3 uploads SARIF to the
+    # Security → Code scanning tab, which requires the workspace to be under
+    # $HOME. Celesto runners use /tmp, breaking the upload. Lightweight job —
+    # no build deps — so GHA cost is negligible.
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
+      security-events: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -176,9 +181,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
-          # SARIF artifact upload path-checks fail on celesto runners (workspace
-          # is under /tmp, not $HOME). Scanning still runs; only upload is skipped.
-          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
 
   sast:
     name: SAST — OSV-Scanner (SCA — known CVEs)
