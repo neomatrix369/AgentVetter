@@ -25,7 +25,7 @@ on:
 jobs:
   repo-lint:
     name: Repo lint
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -42,7 +42,7 @@ jobs:
 
   static-analysis:
     name: Static analysis
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -77,7 +77,7 @@ jobs:
 
   backend-sandbox-tests:
     name: Backend — sandbox tests + coverage
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     steps:
       - uses: actions/checkout@v7
       - name: Prepare test artifacts
@@ -121,7 +121,7 @@ jobs:
 
   frontend-cli-tests:
     name: Frontend — CLI tests + coverage
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     steps:
       - uses: actions/checkout@v7
       - name: Prepare test artifacts
@@ -163,7 +163,7 @@ jobs:
 
   secrets:
     name: Secrets scan (gitleaks — incremental)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     permissions:
       contents: read
       pull-requests: read
@@ -179,7 +179,7 @@ jobs:
 
   sast:
     name: SAST — OSV-Scanner (SCA — known CVEs)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     steps:
       - uses: actions/checkout@v7
       # Known-CVE gate on PR. Semgrep (patterns) + CodeQL (deep) → nightly.
@@ -197,7 +197,7 @@ jobs:
 
   trivy:
     name: Trivy (filesystem — targeted)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     steps:
       - uses: actions/checkout@v7
       # Targeted scan on PR/merge; full FS scan on nightly
@@ -213,7 +213,7 @@ jobs:
 
   trufflehog:
     name: TruffleHog (incremental)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     steps:
       - uses: actions/checkout@v7
         with:
@@ -224,7 +224,7 @@ jobs:
 
   prototype-dashboard-tests:
     name: Prototype dashboard tests (PR gate)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
