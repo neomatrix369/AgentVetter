@@ -176,6 +176,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
+          # SARIF artifact upload path-checks fail on celesto runners (workspace
+          # is under /tmp, not $HOME). Scanning still runs; only upload is skipped.
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
 
   sast:
     name: SAST — OSV-Scanner (SCA — known CVEs)
