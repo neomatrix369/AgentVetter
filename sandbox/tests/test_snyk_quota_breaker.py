@@ -470,7 +470,8 @@ def test_given_quota_row_today_when_scan_item_inner_then_breaker_passed() -> Non
     Then run_all_scanners is called with snyk_quota_exhausted=True.
     """
     ### Given
-    sb = _scan_item_supabase([_quota_row("2026-12-22T01:00:00+00:00")])
+    today_ts = datetime.now(UTC).strftime("%Y-%m-%dT01:00:00+00:00")
+    sb = _scan_item_supabase([_quota_row(today_ts)])
 
     ### When
     with (

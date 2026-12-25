@@ -22,7 +22,7 @@ on:
 jobs:
   mutation-tests-python:
     name: Mutation testing — Python (mutmut)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -49,7 +49,7 @@ jobs:
 
   mutation-tests-cli:
     name: Mutation testing — CLI (Stryker)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7

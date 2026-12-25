@@ -23,7 +23,7 @@ jobs:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     steps:
       - name: Locate one bounded report artifact
         id: artifact
