@@ -30,7 +30,7 @@ on:
 jobs:
   nightly-tests-python:
     name: Backend — sandbox tests + coverage (nightly snapshot)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     steps:
       - uses: actions/checkout@v7
       - name: Prepare test artifact directories
@@ -75,7 +75,7 @@ jobs:
 
   nightly-tests-node:
     name: Frontend — CLI tests + coverage (nightly snapshot)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     steps:
       - uses: actions/checkout@v7
       - name: Prepare test artifact directories
@@ -115,7 +115,7 @@ jobs:
 
   nightly-dashboard-tests:
     name: Prototype dashboard tests (nightly)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -133,7 +133,7 @@ jobs:
 
   nightly-sast-semgrep:
     name: SAST — Semgrep (patterns + OWASP Top 10)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -161,7 +161,7 @@ jobs:
 
   nightly-sast-codeql:
     name: CodeQL (deep SAST — full-branch coverage)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 30
     permissions:
       security-events: write
@@ -180,7 +180,7 @@ jobs:
 
   nightly-secrets-gitleaks-full:
     name: Secrets scan (gitleaks — full history)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 15
     permissions:
       contents: read
@@ -196,7 +196,7 @@ jobs:
 
   nightly-trivy-full:
     name: Trivy (filesystem — full scan)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -213,7 +213,7 @@ jobs:
 
   nightly-complexity:
     name: Complexity report (nightly snapshot)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -243,7 +243,7 @@ jobs:
 
   trufflehog-full:
     name: TruffleHog (full git history)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -257,7 +257,7 @@ jobs:
 
   dependency-audit:
     name: Dependency audit (full lockfile sweep)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
