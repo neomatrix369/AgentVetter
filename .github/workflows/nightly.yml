@@ -161,7 +161,8 @@ jobs:
 
   nightly-sast-codeql:
     name: CodeQL (deep SAST — full-branch coverage)
-    runs-on: celesto-micro
+    # CodeQL analyze uploads SARIF to GitHub Security tab; requires GitHub-hosted runner.
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       security-events: write
