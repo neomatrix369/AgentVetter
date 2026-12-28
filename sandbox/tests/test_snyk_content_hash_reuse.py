@@ -334,6 +334,12 @@ class _FakePriorQuery:
         self._rows = [r for r in self._rows if str(r.get(col) or "") >= bound]
         return self
 
+    def like(self, col, pattern):
+        # Simple prefix match — only the trailing-% wildcard form is used in production.
+        prefix = pattern.rstrip("%")
+        self._rows = [r for r in self._rows if str(r.get(col) or "").startswith(prefix)]
+        return self
+
     def order(self, col, desc=False):
         self._rows = sorted(self._rows, key=lambda r: str(r.get(col) or ""), reverse=desc)
         return self
@@ -381,7 +387,12 @@ def test_given_unreachable_prior_when_lookup_then_none() -> None:
     Then it returns None (Snyk runs normally).
     """
     ### Given
-    row = _prior_row("r1", "skill:h", "2026-12-21T10:00:00+00:00", status="unreachable")
+    row = _prior_row(
+        "r1",
+        "skill:h",
+        datetime.now(UTC).replace(hour=10, minute=0, second=0, microsecond=0).isoformat(),
+        status="unreachable",
+    )
     sb = _supabase_with_prior_rows([row])
     now = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
 
@@ -405,7 +416,7 @@ def test_given_quota_prior_when_lookup_then_none() -> None:
     row = _prior_row(
         "r1",
         "skill:h",
-        "2026-12-21T10:00:00+00:00",
+        datetime.now(UTC).replace(hour=10, minute=0, second=0, microsecond=0).isoformat(),
         status="unreachable",
         detail="snyk_quota_exhausted: Daily usage limit reached",
     )
@@ -429,7 +440,7 @@ def test_given_prior_older_than_7_days_when_lookup_then_none() -> None:
     Then it returns None.
     """
     ### Given
-    row = _prior_row("r1", "skill:h", "2026-12-14T10:00:00+00:00")
+    row = _prior_row("r1", "skill:h", "2026-12-10T10:00:00+00:00")
     sb = _supabase_with_prior_rows([row])
     now = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
 
@@ -450,7 +461,11 @@ def test_given_null_hash_prior_when_lookup_then_none() -> None:
     Then it returns None.
     """
     ### Given
-    row = _prior_row("r1", None, "2026-12-21T10:00:00+00:00")
+    row = _prior_row(
+        "r1",
+        None,
+        datetime.now(UTC).replace(hour=10, minute=0, second=0, microsecond=0).isoformat(),
+    )
     sb = _supabase_with_prior_rows([row])
     now = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
 
@@ -545,9 +560,18 @@ def test_given_reused_and_original_rows_when_lookup_then_original_wins() -> None
     """
     ### Given
     reused = _prior_row(
-        "run-reused", "skill:h", "2026-12-21T10:00:00+00:00", detail="reused_from:run-real"
+        "run-reused",
+        "skill:h",
+        datetime.now(UTC).replace(hour=10, minute=0, second=0, microsecond=0).isoformat(),
+        detail="reused_from:run-real",
     )
-    original = _prior_row("run-real", "skill:h", "2026-12-20T10:00:00+00:00")
+    original = _prior_row(
+        "run-real",
+        "skill:h",
+        (datetime.now(UTC) - timedelta(days=1))
+        .replace(hour=10, minute=0, second=0, microsecond=0)
+        .isoformat(),
+    )
     sb = _supabase_with_prior_rows([reused, original])
     now = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
 
@@ -569,7 +593,10 @@ def test_given_only_reused_row_when_lookup_then_none() -> None:
     """
     ### Given
     reused = _prior_row(
-        "run-reused", "skill:h", "2026-12-21T10:00:00+00:00", detail="reused_from:run-real"
+        "run-reused",
+        "skill:h",
+        datetime.now(UTC).replace(hour=10, minute=0, second=0, microsecond=0).isoformat(),
+        detail="reused_from:run-real",
     )
     sb = _supabase_with_prior_rows([reused])
     now = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
@@ -626,12 +653,20 @@ def test_given_reusable_prior_when_scan_item_inner_then_prior_threaded_and_findi
     prior finding is inserted with the new scan_run_id and item_id.
     """
     ### Given
-    prior = _prior_row("run-old", "skill:H", "2026-12-19T10:00:00+00:00")
+    prior = _prior_row(
+        "run-old",
+        "skill:H",
+        (datetime.now(UTC) - timedelta(days=3))
+        .replace(hour=10, minute=0, second=0, microsecond=0)
+        .isoformat(),
+    )
     prior_finding = {
         "id": "f-1",
         "scan_run_id": "run-old",
         "item_id": "item-old",
-        "created_at": "2026-12-19T10:00:00+00:00",
+        "created_at": (datetime.now(UTC) - timedelta(days=3))
+        .replace(hour=10, minute=0, second=0, microsecond=0)
+        .isoformat(),
         "severity": "red",
         "category": "prompt_injection",
         "message": "injection risk",
@@ -735,7 +770,13 @@ def test_given_many_reused_rows_when_lookup_then_real_row_still_found() -> None:
         )
         for i in range(7)
     ]
-    original = _prior_row("run-real", "skill:h", "2026-12-20T10:00:00+00:00")
+    original = _prior_row(
+        "run-real",
+        "skill:h",
+        (datetime.now(UTC) - timedelta(days=1))
+        .replace(hour=10, minute=0, second=0, microsecond=0)
+        .isoformat(),
+    )
     sb = _supabase_with_prior_rows([*reused, original])
     now = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
 
@@ -796,12 +837,20 @@ def test_given_run_all_scanners_error_when_scan_item_inner_then_no_findings_reli
     Then the error propagates and no findings rows are inserted.
     """
     ### Given
-    prior = _prior_row("run-old", "skill:H", "2026-12-19T10:00:00+00:00")
+    prior = _prior_row(
+        "run-old",
+        "skill:H",
+        (datetime.now(UTC) - timedelta(days=3))
+        .replace(hour=10, minute=0, second=0, microsecond=0)
+        .isoformat(),
+    )
     prior_finding = {
         "id": "f-1",
         "scan_run_id": "run-old",
         "item_id": "item-old",
-        "created_at": "2026-12-19T10:00:00+00:00",
+        "created_at": (datetime.now(UTC) - timedelta(days=3))
+        .replace(hour=10, minute=0, second=0, microsecond=0)
+        .isoformat(),
         "severity": "red",
         "category": "prompt_injection",
         "message": "injection risk",
