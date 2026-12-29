@@ -613,6 +613,13 @@ class _FakeTable:
         return chain
 
 
+def _scan_clock(prior):
+    """Keep the prior three days old regardless of when the test runs."""
+    clock = MagicMock(wraps=datetime)
+    clock.now.return_value = datetime.fromisoformat(prior["completed_at"]) + timedelta(days=3)
+    return clock
+
+
 @pytest.mark.parametrize(
     ("response", "quota_exhausted", "expected"),
     [
@@ -653,6 +660,7 @@ def test_given_prior_when_reading_findings_then_snyk_requires_complete_evidence(
 
     ### When
     with (
+        patch.object(scan_app, "datetime", _scan_clock(prior)),
         patch.object(scan_app, "_acquire_target"),
         patch.object(scan_app, "snyk_content_hash_key", return_value="skill:H"),
         patch.object(scan_app, "_snyk_quota_exhausted_today", return_value=quota_exhausted),
@@ -704,13 +712,12 @@ def test_given_reusable_prior_when_scan_item_inner_then_prior_threaded_and_findi
     prior finding is inserted with the new scan_run_id and item_id.
     """
     ### Given
-    completed_at = (datetime.now(UTC) - timedelta(days=3)).isoformat()
-    prior = _prior_row("run-old", "skill:H", completed_at)
+    prior = _prior_row("run-old", "skill:H", "2026-12-19T10:00:00+00:00")
     prior_finding = {
         "id": "f-1",
         "scan_run_id": "run-old",
         "item_id": "item-old",
-        "created_at": completed_at,
+        "created_at": "2026-12-19T10:00:00+00:00",
         "severity": "red",
         "category": "prompt_injection",
         "message": "injection risk",
@@ -729,6 +736,7 @@ def test_given_reusable_prior_when_scan_item_inner_then_prior_threaded_and_findi
 
     ### When
     with (
+        patch.object(scan_app, "datetime", _scan_clock(prior)),
         patch.object(scan_app, "_acquire_target"),
         patch.object(scan_app, "snyk_content_hash_key", return_value="skill:H"),
         patch.object(
@@ -875,13 +883,12 @@ def test_given_run_all_scanners_error_when_scan_item_inner_then_no_findings_reli
     Then the error propagates and no findings rows are inserted.
     """
     ### Given
-    completed_at = (datetime.now(UTC) - timedelta(days=3)).isoformat()
-    prior = _prior_row("run-old", "skill:H", completed_at)
+    prior = _prior_row("run-old", "skill:H", "2026-12-19T10:00:00+00:00")
     prior_finding = {
         "id": "f-1",
         "scan_run_id": "run-old",
         "item_id": "item-old",
-        "created_at": completed_at,
+        "created_at": "2026-12-19T10:00:00+00:00",
         "severity": "red",
         "category": "prompt_injection",
         "message": "injection risk",
@@ -900,6 +907,7 @@ def test_given_run_all_scanners_error_when_scan_item_inner_then_no_findings_reli
 
     ### When / Then
     with (
+        patch.object(scan_app, "datetime", _scan_clock(prior)),
         patch.object(scan_app, "_acquire_target"),
         patch.object(scan_app, "snyk_content_hash_key", return_value="skill:H"),
         patch.object(scan_app, "run_all_scanners", side_effect=RuntimeError("scanner boom")),
