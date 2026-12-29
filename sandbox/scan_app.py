@@ -239,23 +239,30 @@ def _snyk_reusable_prior(supabase, content_hash: str, now: datetime | None = Non
 _FINDINGS_IDENTITY_KEYS = frozenset({"id", "scan_run_id", "item_id", "created_at"})
 
 
-def _snyk_prior_findings(supabase, scan_run_id: str) -> list[dict]:
-    """Prior run's Snyk findings stripped of identity keys for re-linking."""
+def _snyk_reuse_with_findings(supabase, content_hash: str) -> tuple[dict | None, list[dict]]:
+    """Only offer reuse when the entire set of prior findings is available."""
+    prior = _snyk_reusable_prior(supabase, content_hash)
+    if prior is None:
+        return None, []
     try:
         resp = (
             supabase.table("findings")
-            .select("*")
-            .eq("scan_run_id", scan_run_id)
+            .select("*", count="exact")
+            .eq("scan_run_id", prior["scan_run_id"])
             .eq("scanner_source", "Snyk")
             .execute()
         )
-        return [
-            {k: v for k, v in row.items() if k not in _FINDINGS_IDENTITY_KEYS}
-            for row in resp.data or []
+        # PostgREST can cap a successful response. Only a verified zero is clean.
+        if not isinstance(resp.data, list) or resp.count != len(resp.data):
+            print("[scan] warning: incomplete prior Snyk findings; skipping reuse")
+            return None, []
+        findings = [
+            {k: v for k, v in row.items() if k not in _FINDINGS_IDENTITY_KEYS} for row in resp.data
         ]
     except Exception as exc:
-        print(f"[scan] warning: could not load prior Snyk findings: {exc}")
-        return []
+        print(f"[scan] warning: could not load prior Snyk findings; skipping reuse: {exc}")
+        return None, []
+    return prior, findings
 
 
 @app.function(
@@ -442,11 +449,9 @@ def _scan_item_inner(
         except OSError as exc:
             print(f"[scan] warning: could not hash workdir for Snyk reuse: {exc}")
         if snyk_hash_key is not None:
-            snyk_prior_result = _snyk_reusable_prior(supabase, snyk_hash_key)
-            if snyk_prior_result is not None:
-                snyk_prior_findings = _snyk_prior_findings(
-                    supabase, snyk_prior_result["scan_run_id"]
-                )
+            snyk_prior_result, snyk_prior_findings = _snyk_reuse_with_findings(
+                supabase, snyk_hash_key
+            )
 
     try:
         results = run_all_scanners(

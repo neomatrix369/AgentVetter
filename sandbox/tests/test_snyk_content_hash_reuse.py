@@ -323,8 +323,9 @@ class _FakePriorQuery:
     the 'reused_from:' exclusion is code-side in _snyk_reusable_prior.
     """
 
-    def __init__(self, rows):
+    def __init__(self, rows, count=None):
         self._rows = list(rows)
+        self._count = count
 
     def eq(self, col, val):
         self._rows = [r for r in self._rows if r.get(col) == val]
@@ -343,7 +344,8 @@ class _FakePriorQuery:
         return self
 
     def execute(self):
-        return MagicMock(data=list(self._rows))
+        total = len(self._rows) if self._count == "exact" else None
+        return MagicMock(data=list(self._rows), count=total)
 
 
 def _supabase_with_prior_rows(rows):
@@ -593,9 +595,9 @@ class _FakeTable:
         self._select_map = select_map
         self.inserted = []
 
-    def select(self, cols, *_args, **_kwargs):
+    def select(self, cols, *_args, count=None, **_kwargs):
         rows = self._select_map.get(cols, [])
-        return _FakePriorQuery(rows)
+        return _FakePriorQuery(rows, count=count)
 
     def insert(self, row):
         self.inserted.append(row)
@@ -609,6 +611,90 @@ class _FakeTable:
         for method in ("eq", "like", "gte", "limit"):
             getattr(chain, method).return_value = chain
         return chain
+
+
+def _scan_clock(prior):
+    """Keep the prior three days old regardless of when the test runs."""
+    clock = MagicMock(wraps=datetime)
+    clock.now.return_value = datetime.fromisoformat(prior["completed_at"]) + timedelta(days=3)
+    return clock
+
+
+@pytest.mark.parametrize(
+    ("response", "quota_exhausted", "expected"),
+    [
+        pytest.param(MagicMock(data=[], count=0), False, "reuse", id="verified-empty"),
+        pytest.param(RuntimeError("read failed"), False, "fresh", id="read-error"),
+        pytest.param(RuntimeError("read failed"), True, "unreachable", id="read-error-quota"),
+        pytest.param(MagicMock(data=None, count=0), False, "fresh", id="missing-data"),
+        pytest.param(MagicMock(data=[], count=None), False, "fresh", id="missing-count"),
+        pytest.param(MagicMock(data=[{"id": "f-1"}], count=2), False, "fresh", id="capped"),
+    ],
+)
+def test_given_prior_when_reading_findings_then_snyk_requires_complete_evidence(
+    response, quota_exhausted, expected
+) -> None:
+    """
+    Scenario: Only a complete prior read can avoid the normal Snyk checks.
+    Slice: slice-82 — issue #243
+
+    Given a reusable scanner row and a fresh scan that would flag a red finding,
+    When the prior findings query succeeds, fails or returns incomplete evidence,
+    Then only verified empty evidence is reused, and the quota breaker still applies.
+    """
+    ### Given
+    prior = _prior_row("run-old", "skill:H", datetime.now(UTC).isoformat())
+    scanner_table = MagicMock(
+        wraps=_FakeTable({"scan_run_id,checks_run,content_hash,completed_at,detail": [prior]})
+    )
+    findings = MagicMock()
+    query = findings.select.return_value
+    query.eq.return_value = query
+    query.execute.side_effect = [response]
+    runs = MagicMock()
+    sb = MagicMock()
+    tables = {"scan_run_scanners": scanner_table, "findings": findings, "scan_runs": runs}
+    sb.table.side_effect = tables.__getitem__
+    groups = [g for g in scanners.SCANNER_GROUPS if g["sources"] == scanners.SNYK_SOURCES]
+    payload = {"skill": {"issues": [{"code": "E004", "message": "fresh finding"}]}}
+
+    ### When
+    with (
+        patch.object(scan_app, "datetime", _scan_clock(prior)),
+        patch.object(scan_app, "_acquire_target"),
+        patch.object(scan_app, "snyk_content_hash_key", return_value="skill:H"),
+        patch.object(scan_app, "_snyk_quota_exhausted_today", return_value=quota_exhausted),
+        patch.object(scanners, "SCANNER_GROUPS", groups),
+        patch.dict("os.environ", {"SNYK_TOKEN": "test"}),
+        patch.object(scanners, "_which", return_value=True),
+        patch.object(scanners, "_run", return_value=(0, json.dumps(payload), "")) as cli,
+    ):
+        scan_app._scan_item_inner(sb, "t", "skill", "run-new", "item-new", None)
+
+    ### Then
+    query.execute.assert_called_once()
+    scanner_table.update.assert_called_once()
+    row = scanner_table.update.call_args.args[0]
+    assert row["content_hash"] == "skill:H"
+    assert row["detail"].startswith("reused_from:run-old") == (expected == "reuse")
+    if expected == "fresh":
+        cli.assert_called_once()
+        findings.insert.assert_called_once()
+        finding = findings.insert.call_args.args[0]
+        assert finding["message"] == "fresh finding"
+        assert finding["severity"] == "red"
+        assert finding["scan_run_id"] == "run-new"
+    else:
+        cli.assert_not_called()
+        findings.insert.assert_not_called()
+    if expected == "unreachable":
+        assert row["status"] == "unreachable"
+        assert row["detail"].startswith(scanners.SNYK_QUOTA_DETAIL_PREFIX)
+        assert runs.update.call_args.args[0]["status"] == "partial-failed"
+    else:
+        assert row["status"] == "completed"
+        assert row["checks_run"] == (4 if expected == "reuse" else 1)
+        assert runs.update.call_args.args[0]["status"] == "complete"
 
 
 def test_given_reusable_prior_when_scan_item_inner_then_prior_threaded_and_findings_relinked() -> (
@@ -650,6 +736,7 @@ def test_given_reusable_prior_when_scan_item_inner_then_prior_threaded_and_findi
 
     ### When
     with (
+        patch.object(scan_app, "datetime", _scan_clock(prior)),
         patch.object(scan_app, "_acquire_target"),
         patch.object(scan_app, "snyk_content_hash_key", return_value="skill:H"),
         patch.object(
@@ -820,6 +907,7 @@ def test_given_run_all_scanners_error_when_scan_item_inner_then_no_findings_reli
 
     ### When / Then
     with (
+        patch.object(scan_app, "datetime", _scan_clock(prior)),
         patch.object(scan_app, "_acquire_target"),
         patch.object(scan_app, "snyk_content_hash_key", return_value="skill:H"),
         patch.object(scan_app, "run_all_scanners", side_effect=RuntimeError("scanner boom")),
